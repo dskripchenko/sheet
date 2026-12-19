@@ -4,6 +4,7 @@ import { extendTo, selectAll, selectCell, selectCols, selectRows, addCell } from
 import { MAX_ROWS, normalise, posName, rangeName, type Pos, type Range } from '../model/ref'
 import type { PasteMode } from '../model/session'
 import type { SheetController, EditState } from './controller'
+import ChartsLayer from './ChartsLayer'
 import GridCells from './GridCells'
 import GridHeaders from './GridHeaders'
 import GridOverlay from './GridOverlay'
@@ -527,6 +528,17 @@ function onKeydown(ev: KeyboardEvent): void {
     }
     return
   }
+  if (ctl.selectedChart.value && !mod) {
+    if (key === 'Delete' || key === 'Backspace') {
+      ev.preventDefault()
+      ctl.removeChart(ctl.selectedChart.value)
+      return
+    }
+    if (key === 'Escape') {
+      ctl.selectedChart.value = null
+      return
+    }
+  }
   const shift = ev.shiftKey
   const move = (dr: number, dc: number): void => {
     ev.preventDefault()
@@ -787,6 +799,7 @@ const announce = computed(() => {
           <GridHeaders :ctl="ctl" :pane="p" :hw="hw" :hh="hh" />
           <GridOverlay :ctl="ctl" :pane="p" :hw="hw" :hh="hh" />
         </div>
+        <ChartsLayer :ctl="ctl" :hw="hw" :hh="hh" />
       </div>
     </div>
     <div v-if="guideStyle" class="dsk-sheet__guide" :class="'is-' + ctl.guide.value!.axis" :style="guideStyle" />

@@ -40,6 +40,7 @@ export { csvToWorkbook, detectDelimiter, parseDelimited, rangeToTSV, sheetToDeli
 export { readXlsx, type XlsxReadOptions, type XlsxReadResult } from './codec/xlsx-read'
 export { writeXlsx, type XlsxWriteOptions } from './codec/xlsx-write'
 export { MAX_CHARTS, MAX_SERIES, chartData, freshChartId, parseChart, parseCharts, resolveRange, type ChartData, type ChartSeriesData } from './model/chart'
+export { chartRef, detectOptions, seriesFromRange, type SeriesOptions } from './model/chart-range'
 export { PALETTE, escapeXml, niceTicks, renderChart, tickLabel, type RenderOptions } from './chart/render'
 export { CfEvaluator, type CfResult } from './model/cf'
 export { checkInput, listItems, validationAt, type ValidationResult } from './model/validation'

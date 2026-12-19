@@ -10,6 +10,7 @@ import type { FormatLocale } from '../format/numfmt'
 import { Session, type ChangeEvent } from '../model/session'
 import type { WorkbookJSON } from '../model/types'
 import CfDialog from './CfDialog.vue'
+import ChartDialog from './ChartDialog.vue'
 import { SheetController } from './controller'
 import FindBar from './FindBar.vue'
 import FormulaBar from './FormulaBar.vue'
@@ -352,5 +353,6 @@ defineExpose({
     <CfDialog :key="generation" v-if="ctl.dialog.value === 'conditional'" :ctl="ctl" @close="closeDialog" />
     <ValidationDialog :key="generation" v-if="ctl.dialog.value === 'validation'" :ctl="ctl" @close="closeDialog" />
     <LinkDialog :key="generation" v-if="ctl.dialog.value === 'link'" :ctl="ctl" @close="closeDialog" />
+    <ChartDialog :key="generation" v-if="ctl.dialog.value === 'chart'" :ctl="ctl" @close="closeDialog" />
   </div>
 </template>

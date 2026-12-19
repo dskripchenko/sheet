@@ -66,9 +66,12 @@ export function parseChart(x: unknown, where = 'chart'): ChartJSON {
   }
   if (at.dx !== undefined) out.at.dx = int(at.dx, `${where}.at.dx`, 0, 4000)
   if (at.dy !== undefined) out.at.dy = int(at.dy, `${where}.at.dy`, 0, 4000)
-  if (o.title !== undefined) out.title = text(o.title, `${where}.title`, 255)
-  if (o.xTitle !== undefined) out.xTitle = text(o.xTitle, `${where}.xTitle`, 255)
-  if (o.yTitle !== undefined) out.yTitle = text(o.yTitle, `${where}.yTitle`, 255)
+  // An empty title means none, so an edit can clear one with a value that survives JSON.
+  for (const k of ['title', 'xTitle', 'yTitle'] as const) {
+    if (o[k] === undefined) continue
+    const v = text(o[k], `${where}.${k}`, 255)
+    if (v !== '') out[k] = v
+  }
   if (o.stacked === true) out.stacked = true
   if (o.smooth === true) out.smooth = true
   if (o.legend !== undefined) {

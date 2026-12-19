@@ -176,6 +176,36 @@ export interface SheetLabels {
   linkPlace: string
   linkTip: string
   removeLink: string
+  insertChart: string
+  chartType: string
+  chartColumn: string
+  chartBar: string
+  chartLine: string
+  chartArea: string
+  chartPie: string
+  chartDoughnut: string
+  chartScatter: string
+  chartTitle: string
+  chartXTitle: string
+  chartYTitle: string
+  chartLegend: string
+  legendRight: string
+  legendBottom: string
+  legendTop: string
+  legendNone: string
+  chartStacked: string
+  chartSmooth: string
+  chartDataRange: string
+  chartHeaderRow: string
+  chartLabelCol: string
+  chartByRows: string
+  chartBuild: string
+  chartSeries: string
+  chartSeriesName: string
+  chartSeriesValues: string
+  chartSeriesCats: string
+  chartAddSeries: string
+  chartNeedSeries: string
   pasteBlocked: string
   showSheet: (name: string) => string
   save: string
@@ -374,6 +404,36 @@ export const en: SheetLabels = {
   linkPlace: 'Place in this workbook',
   linkTip: 'Tooltip',
   removeLink: 'Remove link',
+  insertChart: 'Insert chart',
+  chartType: 'Type',
+  chartColumn: 'Column',
+  chartBar: 'Bar',
+  chartLine: 'Line',
+  chartArea: 'Area',
+  chartPie: 'Pie',
+  chartDoughnut: 'Doughnut',
+  chartScatter: 'Scatter',
+  chartTitle: 'Title',
+  chartXTitle: 'Horizontal axis title',
+  chartYTitle: 'Vertical axis title',
+  chartLegend: 'Legend',
+  legendRight: 'Right',
+  legendBottom: 'Bottom',
+  legendTop: 'Top',
+  legendNone: 'None',
+  chartStacked: 'Stacked',
+  chartSmooth: 'Smooth lines',
+  chartDataRange: 'Data range',
+  chartHeaderRow: 'First row holds series names',
+  chartLabelCol: 'First column holds labels',
+  chartByRows: 'Series in rows',
+  chartBuild: 'Build series',
+  chartSeries: 'Series',
+  chartSeriesName: 'Name or cell',
+  chartSeriesValues: 'Values',
+  chartSeriesCats: 'Labels',
+  chartAddSeries: 'Add series',
+  chartNeedSeries: 'Add at least one series with values.',
   pasteBlocked: 'The browser did not allow reading the clipboard. Use Ctrl+V',
   showSheet: (n) => `Show "${n}"`,
   save: 'Save',
@@ -572,6 +632,36 @@ export const ru: SheetLabels = {
   linkPlace: 'Место в этой книге',
   linkTip: 'Подсказка',
   removeLink: 'Удалить ссылку',
+  insertChart: 'Вставить диаграмму',
+  chartType: 'Тип',
+  chartColumn: 'Столбчатая',
+  chartBar: 'Линейчатая',
+  chartLine: 'График',
+  chartArea: 'С областями',
+  chartPie: 'Круговая',
+  chartDoughnut: 'Кольцевая',
+  chartScatter: 'Точечная',
+  chartTitle: 'Заголовок',
+  chartXTitle: 'Подпись горизонтальной оси',
+  chartYTitle: 'Подпись вертикальной оси',
+  chartLegend: 'Легенда',
+  legendRight: 'Справа',
+  legendBottom: 'Снизу',
+  legendTop: 'Сверху',
+  legendNone: 'Нет',
+  chartStacked: 'С накоплением',
+  chartSmooth: 'Сглаженные линии',
+  chartDataRange: 'Диапазон данных',
+  chartHeaderRow: 'Первая строка - названия рядов',
+  chartLabelCol: 'Первый столбец - подписи',
+  chartByRows: 'Ряды в строках',
+  chartBuild: 'Построить ряды',
+  chartSeries: 'Ряды данных',
+  chartSeriesName: 'Имя или ячейка',
+  chartSeriesValues: 'Значения',
+  chartSeriesCats: 'Подписи',
+  chartAddSeries: 'Добавить ряд',
+  chartNeedSeries: 'Добавьте хотя бы один ряд со значениями.',
   pasteBlocked: 'Браузер не разрешил читать буфер обмена. Нажмите Ctrl+V',
   showSheet: (n) => `Показать «${n}»`,
   save: 'Сохранить',

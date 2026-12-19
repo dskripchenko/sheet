@@ -14,7 +14,9 @@ import { interpretInput } from '../model/interpret'
 import { isSafeUrl } from '../model/rules'
 import { MAX_COLS, MAX_ROWS, colName, keyOf, inRange, normalise, posOfKey, rangeName, type Pos, type Range } from '../model/ref'
 import { Session, type BorderMode, type ChangeEvent, type Clip, type PasteMode } from '../model/session'
-import { SheetError, type LinkJSON, type StyleJSON } from '../model/types'
+import { chartData } from '../model/chart'
+import { SheetError, type ChartJSON, type LinkJSON, type StyleJSON } from '../model/types'
+import { renderChart } from '../chart/render'
 import { checkInput, listItems, validationAt } from '../model/validation'
 import { inputText, viewCell, type CellView } from '../model/view'
 import { Workbook, type Sheet } from '../model/workbook'
@@ -101,6 +103,11 @@ export class SheetController {
   readonly dropdown = shallowRef<DropdownState | null>(null)
   readonly filterMenu = shallowRef<FilterMenuState | null>(null)
   readonly dialog = ref<DialogName>(null)
+  readonly selectedChart = ref<string | null>(null)
+  /** A chart being moved or resized, drawn in its new place until the edit is made. */
+  readonly chartDraft = shallowRef<{ id: string; x: number; y: number; w: number; h: number } | null>(null)
+  /** The chart the dialog edits; `null` makes a new one. */
+  chartEditing: string | null = null
   readonly message = ref('')
   /** Other people in the workbook (collaboration); the overlay draws them. */
   readonly peers = shallowRef<Presence[]>([])
@@ -115,6 +122,7 @@ export class SheetController {
 
   readonly cf: CfEvaluator
   private views = new Map<number, RenderCell>()
+  private chartSvgs = new Map<string, { stamp: string; svg: string }>()
   private selections = new Map<number, Selection>()
   private filters = new Map<number, FilterCriteria>()
   private clip: ClipState | null = null
@@ -182,6 +190,52 @@ export class SheetController {
     if (relayout) this.relayout()
     if (this.find.value.open) this.refind(false)
     this.version.value++
+  }
+
+  // Charts
+
+  /** Where a chart sits in the grid, in pixels from the top left cell. */
+  chartBox(chart: ChartJSON): { x: number; y: number; w: number; h: number } {
+    const l = this.layout.value
+    const col = Math.min(chart.at.col, Math.max(0, l.cols - 1))
+    const row = Math.min(chart.at.row, Math.max(0, l.rows - 1))
+    return { x: l.colX(col) + (chart.at.dx ?? 0), y: l.rowY(row) + (chart.at.dy ?? 0), w: chart.w, h: chart.h }
+  }
+
+  /** The picture of a chart at the size it is shown. */
+  chartSvg(chart: ChartJSON, w: number, h: number): string {
+    const stamp = `${this.version.value}|${w}|${h}|${JSON.stringify(chart)}`
+    const hit = this.chartSvgs.get(chart.id)
+    if (hit && hit.stamp === stamp) return hit.svg
+    const svg = renderChart(chart, chartData(this.wb, this.session.engine, this.sheet.value, chart), { width: w, height: h })
+    this.chartSvgs.set(chart.id, { stamp, svg })
+    return svg
+  }
+
+  /** Moves and resizes a chart; `x` and `y` count pixels from the top left cell. */
+  placeChart(id: string, x: number, y: number, w: number, h: number): void {
+    const l = this.layout.value
+    const col = l.colAt(Math.max(0, x))
+    const row = l.rowAt(Math.max(0, y))
+    const at: ChartJSON['at'] = { row, col }
+    const dx = Math.round(Math.max(0, x) - l.colX(col))
+    const dy = Math.round(Math.max(0, y) - l.rowY(row))
+    if (dx > 0) at.dx = Math.min(4000, dx)
+    if (dy > 0) at.dy = Math.min(4000, dy)
+    this.run(() => this.session.updateChart(this.sheet.value, id, { at, w: Math.round(Math.min(4000, Math.max(80, w))), h: Math.round(Math.min(4000, Math.max(60, h))) }))
+  }
+
+  removeChart(id: string): void {
+    if (this.run(() => this.session.removeChart(this.sheet.value, id)) && this.selectedChart.value === id) this.selectedChart.value = null
+  }
+
+  openChart(id: string | null): void {
+    if (this.readOnly.value) {
+      if (id === null) this.notify(this.labels.cannotEditLocked)
+      return
+    }
+    this.chartEditing = id
+    this.dialog.value = 'chart'
   }
 
   relayout(): void {
@@ -288,6 +342,7 @@ export class SheetController {
 
   select(sel: Selection): void {
     this.selection.value = sel
+    this.selectedChart.value = null
     this.menu.value = null
     this.dropdown.value = null
     this.filterMenu.value = null
