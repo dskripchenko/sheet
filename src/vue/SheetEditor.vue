@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
+import { SheetSync } from '../collab/client'
+import { cleanPresence } from '../collab/presence'
+import type { ConnectionStatus, Presence, SheetProvider } from '../collab/types'
 import { csvToWorkbook, sheetToDelimited } from '../codec/csv'
 import { readXlsx } from '../codec/xlsx-read'
 import { writeXlsx } from '../codec/xlsx-write'
@@ -44,6 +47,10 @@ const props = withDefaults(
     /** Keep the values saved in formulas instead of calculating them on opening. */
     trustCached?: boolean
     height?: string | number
+    /** Edit together with others: a transport to the server (see `httpProvider`, `MemoryHub`). `modelValue` is then not used after the first load. */
+    provider?: SheetProvider
+    /** Who you are to the others: shown on your cursor. */
+    user?: { id?: string; name?: string; color?: string }
   }>(),
   { toolbar: true, formulaBar: true, tabs: true, statusBar: true, headers: true, fileName: 'workbook', height: '100%' },
 )
@@ -53,6 +60,8 @@ const emit = defineEmits<{
   change: [event: ChangeEvent]
   ready: [session: Session]
   error: [error: Error]
+  /** The connection to the server changed (with a provider). */
+  status: [status: ConnectionStatus]
 }>()
 
 function createSession(): Session {
@@ -67,11 +76,12 @@ function createSession(): Session {
 
 const dictionary = computed(() => resolveLabels(props.locale ?? (typeof document !== 'undefined' ? document.documentElement.lang : undefined), props.labels))
 
-function createController(session: Session): SheetController {
-  return new SheetController(session, { labels: dictionary.value, readOnly: props.readOnly, formatLocale: props.formatLocale, currency: props.currency })
+function createController(session: Session, locked = false): SheetController {
+  return new SheetController(session, { labels: dictionary.value, readOnly: props.readOnly || locked, formatLocale: props.formatLocale, currency: props.currency })
 }
 
-const ctl = shallowRef<SheetController>(createController(createSession()))
+// With a provider the editor stays locked until the server's workbook arrives.
+const ctl = shallowRef<SheetController>(createController(createSession(), props.provider !== undefined))
 const generation = ref(0)
 let lastEmitted: WorkbookJSON | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -101,18 +111,19 @@ watch(
   { immediate: true },
 )
 
-emit('ready', ctl.value.session)
+if (!props.provider) emit('ready', ctl.value.session)
 
 watch(
   () => props.modelValue,
   (v) => {
+    if (props.provider) return
     if (v && toRaw(v) !== lastEmitted) load(Session.fromJSON(v, { trustCached: props.trustCached }))
   },
 )
 watch(
   () => props.session,
   (s) => {
-    if (s && s !== ctl.value.session) load(s)
+    if (!props.provider && s && s !== ctl.value.session) load(s)
   },
 )
 watch(
@@ -128,7 +139,107 @@ watch(
   },
 )
 
-onBeforeUnmount(() => clearTimeout(timer))
+// Collaboration
+
+const clientId = (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)) as string
+const sync = shallowRef<SheetSync | null>(null)
+const status = ref<ConnectionStatus>('connecting')
+const peers = shallowRef<Presence[]>([])
+let offs: (() => void)[] = []
+let beat: ReturnType<typeof setInterval> | undefined
+let presenceTimer: ReturnType<typeof setTimeout> | undefined
+let attempt = 0
+
+const unsent = ref(0)
+
+function setStatus(s: ConnectionStatus): void {
+  if (s === status.value) return
+  const was = status.value
+  status.value = s
+  emit('status', s)
+  if (s === 'online' && was === 'offline') sync.value?.resend()
+  if (s === 'stale') void connect(true)
+}
+
+function disconnect(): void {
+  for (const off of offs) off()
+  offs = []
+  clearInterval(beat)
+  clearTimeout(presenceTimer)
+  sync.value?.close()
+  sync.value = null
+  peers.value = []
+}
+
+function sendPresence(): void {
+  const s = sync.value
+  if (!s) return
+  const c = ctl.value
+  const sel = c.selection.value
+  s.sendPresence({
+    name: props.user?.name,
+    color: props.user?.color,
+    sheet: c.sheet.value.name,
+    active: { row: sel.active.row, col: sel.active.col },
+    ranges: sel.ranges.length > 1 || sel.ranges[0]!.r1 !== sel.ranges[0]!.r2 || sel.ranges[0]!.c1 !== sel.ranges[0]!.c2 ? sel.ranges.slice(0, 20) : [],
+  })
+}
+
+async function connect(reload = false): Promise<void> {
+  const provider = props.provider
+  if (!provider) return
+  const mine = ++attempt
+  disconnect()
+  status.value = 'connecting'
+  try {
+    const s = await SheetSync.connect(provider, { client: clientId, user: props.user?.id ?? props.user?.name })
+    if (mine !== attempt) return s.close()
+    sync.value = s
+    unsent.value = 0
+    offs.push(s.onPending(() => (unsent.value = s.pendingCount)))
+    load(s.session)
+    ctl.value.readOnly.value = props.readOnly === true
+    if (reload) ctl.value.notify(ctl.value.labels.reloaded)
+    status.value = 'online'
+    emit('status', 'online')
+    offs.push(
+      provider.presence?.on((all) => {
+        peers.value = all.filter((p) => p.client !== clientId).flatMap((p) => cleanPresence(p) ?? [])
+      }) ?? (() => undefined),
+      provider.status?.on(setStatus) ?? (() => undefined),
+    )
+    beat = setInterval(sendPresence, 8000)
+    sendPresence()
+  } catch (e) {
+    if (mine !== attempt) return
+    status.value = 'offline'
+    emit('status', 'offline')
+    emit('error', e instanceof Error ? e : new Error(String(e)))
+  }
+}
+
+watch(
+  () => [ctl.value, ctl.value.selection.value, ctl.value.sheet.value] as const,
+  () => {
+    if (!sync.value) return
+    clearTimeout(presenceTimer)
+    presenceTimer = setTimeout(sendPresence, 250)
+  },
+)
+watch(peers, (p) => (ctl.value.peers.value = p))
+watch(ctl, (c) => (c.peers.value = peers.value))
+
+onMounted(() => void connect())
+watch(
+  () => props.provider,
+  () => void connect(),
+)
+
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  attempt++
+  disconnect()
+})
 
 const tools = computed(() => (props.toolbar === false ? [] : props.toolbar === true ? ALL_TOOLS : props.toolbar))
 const cssHeight = computed(() => (typeof props.height === 'number' ? props.height + 'px' : props.height))
@@ -231,6 +342,11 @@ defineExpose({
     <div v-if="tabs || statusBar" class="dsk-sheet__foot">
       <SheetTabs v-if="tabs" :key="generation" :ctl="ctl" />
       <span v-if="statusBar" class="dsk-sheet__status" aria-live="off">{{ stats }}</span>
+      <span v-if="provider" class="dsk-sheet__sync" :class="'is-' + (status === 'stale' ? 'connecting' : status)" role="status">
+        <span class="dsk-sheet__dot" />
+        {{ status === 'online' ? ctl.labels.online : status === 'offline' ? ctl.labels.offline(unsent) : ctl.labels.connecting }}
+        <span v-for="p in peers" :key="p.client" class="dsk-sheet__avatar" :style="{ background: p.color ?? '#d97706' }" :title="p.name ?? p.user ?? ''">{{ (p.name ?? p.user ?? '?').slice(0, 1).toUpperCase() }}</span>
+      </span>
     </div>
     <SheetMenu :key="generation" :ctl="ctl" />
     <CfDialog :key="generation" v-if="ctl.dialog.value === 'conditional'" :ctl="ctl" @close="closeDialog" />

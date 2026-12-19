@@ -55,14 +55,14 @@ export default defineComponent({
         }
       }
 
-      const box = (range: Range, cls: string, key: string, widthPx: number): void => {
+      const box = (range: Range, cls: string, key: string, widthPx: number, color?: string): void => {
         const rc = rect(range)
         if (!rc) return
         out.push(
           h('div', {
             key,
             class: cls,
-            style: { ...rc.css, borderTopWidth: rc.t ? widthPx + 'px' : '0', borderRightWidth: rc.r ? widthPx + 'px' : '0', borderBottomWidth: rc.b ? widthPx + 'px' : '0', borderLeftWidth: rc.l ? widthPx + 'px' : '0' },
+            style: { ...rc.css, ...(color ? { borderColor: color, '--dsk-sheet-peer': color } : {}), borderTopWidth: rc.t ? widthPx + 'px' : '0', borderRightWidth: rc.r ? widthPx + 'px' : '0', borderBottomWidth: rc.b ? widthPx + 'px' : '0', borderLeftWidth: rc.l ? widthPx + 'px' : '0' },
           }),
         )
       }
@@ -84,6 +84,19 @@ export default defineComponent({
       if (mark && mark.sheet === sheet) box(mark.range, 'dsk-sheet__mark', 'mark', 1)
       const drag = ctl.dragPreview.value
       if (drag) box(drag, 'dsk-sheet__preview', 'preview', 1)
+
+      for (const peer of ctl.peers.value) {
+        if (peer.sheet !== sheet.name || !peer.active) continue
+        const color = peer.color ?? '#d97706'
+        for (const [i, r] of (peer.ranges ?? []).entries()) box(normalise(r), 'dsk-sheet__peer', 'p' + peer.client + 'r' + i, 1, color)
+        const pm = sheet.mergeAt(peer.active)
+        const pr: Range = pm ?? { r1: peer.active.row, c1: peer.active.col, r2: peer.active.row, c2: peer.active.col }
+        box(pr, 'dsk-sheet__peer is-active', 'p' + peer.client, 2, color)
+        const at = rect(pr)
+        if (at && at.t && peer.active.row === pr.r1 && peer.active.col === pr.c1) {
+          out.push(h('div', { key: 'pn' + peer.client, class: 'dsk-sheet__peername', style: { left: at.css.left, top: parseFloat(at.css.top!) - 15 + 'px', background: color } }, peer.name ?? peer.user ?? ''))
+        }
+      }
 
       const last = normalise(current(sel))
       if (!editing && !ctl.readOnly.value && last.r2 < layout.rows - 1 && last.c2 < layout.cols - 1 && last.r2 >= pane.r1 && last.r2 <= pane.r2 && last.c2 >= pane.c1 && last.c2 <= pane.c2 && layout.rowHeight(last.r2) > 0 && layout.colWidth(last.c2) > 0) {

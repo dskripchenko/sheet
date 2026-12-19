@@ -70,8 +70,7 @@ export function httpProvider(options: HttpProviderOptions): SheetProvider {
       } catch (e) {
         if (closed) break
         if ((e as { status?: number }).status === 410) {
-          // Too far behind: the host reloads the workbook.
-          setStatus('offline')
+          setStatus('stale')
           break
         }
         setStatus('offline')

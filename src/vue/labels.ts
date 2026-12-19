@@ -114,6 +114,11 @@ export interface SheetLabels {
   cannotSortMerged: string
   cannotEditLocked: string
   openFailed: (message: string) => string
+  connecting: string
+  online: string
+  offline: (unsent: number) => string
+  reloaded: string
+  you: string
   openWarnings: (list: string) => string
   grid: string
   dropdown: string
@@ -307,6 +312,11 @@ export const en: SheetLabels = {
   cannotSortMerged: 'A range with merged cells cannot be sorted',
   cannotEditLocked: 'This sheet is read only',
   openFailed: (m) => `The file could not be opened: ${m}`,
+  connecting: 'Connecting\u2026',
+  online: 'Online',
+  offline: (n) => (n > 0 ? `Offline, ${n} unsent` : 'Offline'),
+  reloaded: 'The workbook was out of date and has been loaded again',
+  you: 'you',
   openWarnings: (l) => `Some content was not imported: ${l}`,
   grid: 'Spreadsheet',
   dropdown: 'Show choices',
@@ -500,6 +510,11 @@ export const ru: SheetLabels = {
   cannotSortMerged: 'Диапазон с объединёнными ячейками нельзя сортировать',
   cannotEditLocked: 'Лист доступен только для чтения',
   openFailed: (m) => `Не удалось открыть файл: ${m}`,
+  connecting: 'Подключение\u2026',
+  online: 'На связи',
+  offline: (n) => (n > 0 ? `Нет связи, не отправлено: ${n}` : 'Нет связи'),
+  reloaded: 'Книга устарела и загружена заново',
+  you: 'вы',
   openWarnings: (l) => `Часть содержимого не импортирована: ${l}`,
   grid: 'Таблица',
   dropdown: 'Показать варианты',

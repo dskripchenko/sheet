@@ -1,6 +1,7 @@
 import { Session, type SessionOptions } from '../model/session'
 import type { WorkbookJSON } from '../model/types'
 import { EDIT_METHODS, applyBatch } from './calls'
+import { cleanPresence } from './presence'
 import type { Batch, Presence, SeqBatch, Snapshot } from './types'
 
 export interface ServerLimits {
@@ -28,6 +29,7 @@ export class SheetServer {
   /** The last cseq per client, and the seq it got: a resend gets the same answer. */
   private seen = new Map<string, { cseq: number; seq: number }>()
   private presence = new Map<string, Presence>()
+  private waiters = new Set<() => void>()
 
   constructor(
     snapshot: Snapshot = { workbook: { version: 1, sheets: [{ name: 'Sheet1' }] } as WorkbookJSON, seq: 0 },
@@ -62,6 +64,7 @@ export class SheetServer {
     this.log.push(ordered)
     if (this.log.length > this.keep) this.log.splice(0, this.log.length - this.keep)
     this.seen.set(batch.client, { cseq: batch.cseq, seq })
+    for (const wake of [...this.waiters]) wake()
     return { batch: ordered, fresh: true }
   }
 
@@ -83,9 +86,28 @@ export class SheetServer {
     return this.log.filter((b) => b.seq > seq)
   }
 
+  /**
+   * Batches after `seq`, waiting up to `ms` for one when there are none (long
+   * polling). Resolves to null when the log no longer reaches back to `seq`.
+   */
+  wait(seq: number, ms: number): Promise<SeqBatch[] | null> {
+    const now = this.since(seq)
+    if (now === null || now.length > 0 || ms <= 0) return Promise.resolve(now)
+    return new Promise((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer)
+        this.waiters.delete(done)
+        resolve(this.since(seq))
+      }
+      const timer = setTimeout(done, ms)
+      this.waiters.add(done)
+    })
+  }
+
   /** Updates a client's presence; returns everyone seen within `ttl` ms. */
   touch(p: Presence, now = Date.now(), ttl = 30_000): Presence[] {
-    this.presence.set(p.client, { ...p, at: now })
+    const clean = cleanPresence(p)
+    if (clean) this.presence.set(clean.client, { ...clean, at: now })
     for (const [k, v] of this.presence) if ((v.at ?? 0) < now - ttl) this.presence.delete(k)
     return [...this.presence.values()]
   }

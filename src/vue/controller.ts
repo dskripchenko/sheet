@@ -1,4 +1,5 @@
 import { ref, shallowRef, type Ref, type ShallowRef } from 'vue'
+import type { Presence } from '../collab/types'
 import { parseDelimited } from '../codec/csv'
 import type { FormatLocale } from '../format/numfmt'
 import { rangeToHtml } from '../grid/clipboard'
@@ -101,6 +102,8 @@ export class SheetController {
   readonly filterMenu = shallowRef<FilterMenuState | null>(null)
   readonly dialog = ref<DialogName>(null)
   readonly message = ref('')
+  /** Other people in the workbook (collaboration); the overlay draws them. */
+  readonly peers = shallowRef<Presence[]>([])
   readonly find = ref({ open: false, replace: false, needle: '', by: '', matchCase: false, index: -1, count: 0 })
   readonly presets: FormatPresets
   private readonly labelRef: ShallowRef<SheetLabels>
@@ -160,8 +163,10 @@ export class SheetController {
     this.views.clear()
     const wb = this.wb
     if (!wb.sheets.includes(this.sheet.value)) {
-      const pick = wb.sheets.find((s) => !s.hidden) ?? wb.sheets[0]!
-      this.openSheet(pick)
+      // Repeating edits on top of another person's change replaces Sheet objects; the open sheet is the one with the same name.
+      const same = wb.sheet(this.sheet.value.name)
+      if (same) this.reopen(same)
+      else this.openSheet(wb.sheets.find((s) => !s.hidden) ?? wb.sheets[0]!)
       return
     }
     const layout = this.layout.value
@@ -388,6 +393,22 @@ export class SheetController {
     this.menu.value = null
     this.dropdown.value = null
     this.filterMenu.value = null
+    this.cf.invalidate()
+    this.views.clear()
+    this.layoutStamp.value++
+    this.version.value++
+    if (this.find.value.open) this.refind(false)
+  }
+
+  /** Switches to a new object for the sheet that is open, keeping the selection and the scroll. */
+  private reopen(sheet: Sheet): void {
+    const old = this.sheet.value
+    const editing = this.edit.value
+    if (editing && editing.sheet === old) this.edit.value = { ...editing, sheet }
+    const mark = this.clipMark.value
+    if (mark && mark.sheet === old) this.clipMark.value = { ...mark, sheet }
+    this.sheet.value = sheet
+    this.layout.value = new GridLayout(sheet)
     this.cf.invalidate()
     this.views.clear()
     this.layoutStamp.value++

@@ -54,6 +54,7 @@ export class SheetSync {
   private calls: Call[] | null = null
   private depth = 0
   private recording = false
+  private listeners = new Set<() => void>()
 
   private constructor(
     private readonly provider: SheetProvider,
@@ -82,6 +83,12 @@ export class SheetSync {
     const sync = new SheetSync(provider, Session.fromJSON(snap.workbook, { trustCached: true, ...options.session }), snap.seq, options)
     for (const b of early) sync.receive(b)
     return sync
+  }
+
+  /** Called when the number of unacknowledged edits may have changed. Returns an unsubscribe. */
+  onPending(cb: () => void): () => void {
+    this.listeners.add(cb)
+    return () => this.listeners.delete(cb)
   }
 
   get pendingCount(): number {
@@ -169,6 +176,7 @@ export class SheetSync {
     if (pending.calls) batch.calls = pending.calls
     else batch.deltas = pending.deltas ?? pending.step
     this.provider.send(batch)
+    this.listeners.forEach((l) => l())
   }
 
   // The server's batches
@@ -194,6 +202,7 @@ export class SheetSync {
     if (b.client === this.client) {
       const i = this.pending.findIndex((p) => p.cseq === b.cseq)
       if (i >= 0) this.pending.splice(0, i + 1)
+      this.listeners.forEach((l) => l())
       return
     }
     if (this.pending.length === 0) {

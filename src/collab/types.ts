@@ -49,7 +49,8 @@ export interface Presence {
   at?: number
 }
 
-export type ConnectionStatus = 'connecting' | 'online' | 'offline'
+/** `stale`: the server no longer has the batches this client missed; the workbook must be loaded again. */
+export type ConnectionStatus = 'connecting' | 'online' | 'offline' | 'stale'
 
 /** The transport. The workbook does not know how batches travel. */
 export interface SheetProvider {

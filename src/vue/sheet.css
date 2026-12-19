@@ -677,6 +677,68 @@
   white-space: pre;
 }
 
+/* Collaboration */
+.dsk-sheet__peer {
+  position: absolute;
+  z-index: 3;
+  border: 0 solid;
+  background: color-mix(in srgb, var(--dsk-sheet-peer, #d97706) 12%, transparent);
+  pointer-events: none;
+}
+.dsk-sheet__peer.is-active {
+  background: transparent;
+}
+.dsk-sheet__peername {
+  position: absolute;
+  z-index: 4;
+  max-width: 140px;
+  height: 15px;
+  padding: 0 5px;
+  border-radius: 3px 3px 3px 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 11px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dsk-sheet__sync {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  color: var(--dsk-sh-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dsk-sheet__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+.dsk-sheet__sync.is-offline .dsk-sheet__dot {
+  background: #dc2626;
+}
+.dsk-sheet__sync.is-connecting .dsk-sheet__dot {
+  background: #d97706;
+}
+.dsk-sheet__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  border: 2px solid var(--dsk-sh-head);
+  border-radius: 50%;
+  box-sizing: content-box;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+}
+
 /* Dialogs */
 .dsk-sheet__scrim {
   position: fixed;

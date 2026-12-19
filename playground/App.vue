@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { SheetEditor } from '../src/vue'
-import type { WorkbookJSON } from '../src'
+import { MemoryHub, type WorkbookJSON } from '../src'
 import { sampleWorkbook } from './sample'
 
 const params = new URLSearchParams(location.search)
@@ -9,6 +9,10 @@ const doc = ref<WorkbookJSON>(sampleWorkbook())
 const readOnly = ref(params.get('readonly') === '1')
 const locale = ref(params.get('locale') === 'ru' ? 'ru' : 'en')
 const dark = ref(params.get('theme') === 'dark')
+const collab = params.get('collab') === '1'
+// Two editors on one in-memory server, with a delay, to see edits meet.
+const hub = collab ? new MemoryHub({ workbook: sampleWorkbook(), seq: 0 }, () => 80 + Math.random() * 120) : null
+const providers = hub ? [hub.provider(), hub.provider()] : []
 const size = computed(() => JSON.stringify(doc.value).length)
 
 watch(dark, (v) => (document.documentElement.dataset.theme = v ? 'dark' : 'light'))
@@ -28,7 +32,11 @@ watch(locale, (v) => (document.documentElement.lang = v))
       <button type="button" @click="doc = sampleWorkbook()">reset</button>
       <span class="size">{{ size }} bytes of JSON</span>
     </header>
-    <SheetEditor v-model="doc" :read-only="readOnly" :locale="locale" class="editor" />
+    <div v-if="collab" class="pair">
+      <SheetEditor :provider="providers[0]" :user="{ name: 'Alice', color: '#2563eb' }" :read-only="readOnly" :locale="locale" class="editor" />
+      <SheetEditor :provider="providers[1]" :user="{ name: 'Bob', color: '#db2777' }" :read-only="readOnly" :locale="locale" class="editor" />
+    </div>
+    <SheetEditor v-else v-model="doc" :read-only="readOnly" :locale="locale" class="editor" />
   </main>
 </template>
 
@@ -65,6 +73,13 @@ body {
   margin-left: auto;
   opacity: 0.6;
   font-size: 12px;
+}
+.pair {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-height: 0;
 }
 .editor {
   flex: 1;
