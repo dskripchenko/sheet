@@ -21,6 +21,8 @@ import {
 import { DEFAULT_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT, Workbook, checkSheetName, type Cell, type Sheet } from '../model/workbook'
 import { DEFAULT_THEME, indexedColor, tint } from './colors'
 import { DEFAULT_ZIP_LIMITS, readZip, type ZipArchive, type ZipLimits } from './zip'
+import { MAX_CHARTS } from '../model/chart'
+import { chartId, checked, readAnchors, readChartXml } from './xlsx-chart'
 import { attr, child, children, parseXml, parseXmlStream, type XmlNode } from './xml'
 
 const MAX_CELLS = 5_000_000
@@ -576,11 +578,35 @@ function readSheet(ctx: Context, sheet: Sheet, xml: string, rels: Rel[]): void {
   sheet.cf = order.map((i) => cf[i]!)
 }
 
+async function readDrawing(zip: ZipArchive, ctx: Context, sheet: Sheet, path: string): Promise<void> {
+  const text = await zip.text(path)
+  if (text === undefined) return
+  const rels = await readRels(zip, path)
+  for (const a of readAnchors(parseXml(text), sheet)) {
+    const label = `${sheet.name}: a chart`
+    const rel = rels.find((r) => r.id === a.rid && r.type.endsWith('/chart') && !r.external)
+    const part = rel ? await zip.text(resolvePath(path, rel.target)) : undefined
+    if (part === undefined) {
+      ctx.warnings.push(`${label} points at a part that is not in the file and was left out`)
+      continue
+    }
+    if (sheet.charts.length >= MAX_CHARTS) {
+      ctx.warnings.push(`${sheet.name}: charts beyond the first ${MAX_CHARTS} were left out`)
+      return
+    }
+    const { chart, why } = readChartXml(parseXml(part), chartId(a.name, sheet.charts), a.at, a.w, a.h)
+    if (why) ctx.warnings.push(`${label} was ${chart ? 'changed' : 'left out'}: ${why}`)
+    const ok = chart && checked(chart)
+    if (ok) sheet.charts.push(ok)
+    else if (chart) ctx.warnings.push(`${label} was left out: it did not pass the checks`)
+  }
+}
+
 /**
  * Reads an .xlsx file into a workbook: values, formulas, styles, number
  * formats, merged cells, sizes, frozen panes, filters, conditional formats,
- * validations and links. Charts, images, comments and pivot tables are not
- * read; the result names them in `warnings`.
+ * validations, links and charts (column, bar, line, area, pie, doughnut and
+ * scatter). Images, comments and pivot tables are not read; the result names them in `warnings`.
  */
 export async function readXlsx(input: Uint8Array | ArrayBuffer, options: XlsxReadOptions = {}): Promise<XlsxReadResult> {
   const zip = readZip(input, { ...DEFAULT_ZIP_LIMITS, ...options.limits })
@@ -654,7 +680,9 @@ export async function readXlsx(input: Uint8Array | ArrayBuffer, options: XlsxRea
     const path = resolvePath(workbookPath, rel.target)
     const xml = await zip.text(path)
     if (xml === undefined) throw new SheetError(`The workbook points at "${path}", which is not in the file`)
-    readSheet(ctx, sheet, xml, await readRels(zip, path))
+    const sheetRels = await readRels(zip, path)
+    readSheet(ctx, sheet, xml, sheetRels)
+    for (const rel of sheetRels.filter((r) => r.type.endsWith('/drawing') && !r.external)) await readDrawing(zip, ctx, sheet, resolvePath(path, rel.target))
   }
   if (wb.sheets.every((s) => s.hidden)) wb.sheets[0]!.hidden = false
 
@@ -673,7 +701,6 @@ export async function readXlsx(input: Uint8Array | ArrayBuffer, options: XlsxRea
   }
 
   const names = zip.names
-  if (names.some((n) => /^xl\/charts\//i.test(n))) warnings.push('Charts were not read')
   for (const n of names.filter((x) => /^xl\/drawings\/drawing[^/]*\.xml$/i.test(x))) {
     if (/<(?:\w+:)?pic[\s>]/.test((await zip.text(n)) ?? '')) {
       warnings.push('Images were not read')

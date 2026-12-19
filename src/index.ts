@@ -39,6 +39,8 @@ export {
 export { csvToWorkbook, detectDelimiter, parseDelimited, rangeToTSV, sheetToDelimited, type ExportOptions, type ImportOptions, type ParseOptions } from './codec/csv'
 export { readXlsx, type XlsxReadOptions, type XlsxReadResult } from './codec/xlsx-read'
 export { writeXlsx, type XlsxWriteOptions } from './codec/xlsx-write'
+export { MAX_CHARTS, MAX_SERIES, chartData, freshChartId, parseChart, parseCharts, resolveRange, type ChartData, type ChartSeriesData } from './model/chart'
+export { PALETTE, escapeXml, niceTicks, renderChart, tickLabel, type RenderOptions } from './chart/render'
 export { CfEvaluator, type CfResult } from './model/cf'
 export { checkInput, listItems, validationAt, type ValidationResult } from './model/validation'
 export { GridLayout, PX_PER_CHAR, PX_PER_POINT, type LayoutOptions, type Span } from './grid/layout'

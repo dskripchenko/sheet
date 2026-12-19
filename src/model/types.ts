@@ -148,6 +148,47 @@ export interface LinkJSON {
   tip?: string
 }
 
+export type ChartType = 'column' | 'bar' | 'line' | 'area' | 'pie' | 'doughnut' | 'scatter'
+
+export const CHART_TYPES: readonly ChartType[] = ['column', 'bar', 'line', 'area', 'pie', 'doughnut', 'scatter']
+
+export interface ChartSeriesJSON {
+  /** The name, as text. */
+  name?: string
+  /** Or a cell the name is read from, such as "Sheet1!$B$1". It wins over `name`. */
+  nameRef?: string
+  /** The numbers to plot, such as "Sheet1!$B$2:$B$10". */
+  values: string
+  /** The labels along the axis (for a scatter chart, the X values). */
+  categories?: string
+  /** "RRGGBB"; a palette colour is used when absent. */
+  color?: string
+}
+
+/**
+ * A chart on a sheet. It holds references, not numbers: it redraws when the
+ * cells change.
+ */
+export interface ChartJSON {
+  /** Identifies the chart on its sheet. */
+  id: string
+  type: ChartType
+  title?: string
+  series: ChartSeriesJSON[]
+  /** The cell its top left corner is in, and the offset from that cell's corner in pixels. */
+  at: { row: number; col: number; dx?: number; dy?: number }
+  /** Size in pixels. */
+  w: number
+  h: number
+  /** Columns, bars and areas pile up instead of standing side by side. */
+  stacked?: boolean
+  /** Where the legend goes; `right` when absent. */
+  legend?: 'right' | 'bottom' | 'top' | 'none'
+  /** Lines curve between points. */
+  smooth?: boolean
+  xTitle?: string
+  yTitle?: string
+}
 export interface SheetJSON {
   name: string
   cells?: Record<string, CellJSON>
@@ -160,6 +201,7 @@ export interface SheetJSON {
   validations?: ValidationJSON[]
   /** Hyperlinks, keyed by cell. */
   links?: Record<string, LinkJSON>
+  charts?: ChartJSON[]
   freeze?: { rows?: number; cols?: number }
   /** The range an auto filter covers, header row included. */
   filter?: string

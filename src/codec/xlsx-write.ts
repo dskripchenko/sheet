@@ -5,6 +5,8 @@ import { colName, posOfKey, rangeName, type Range } from '../model/ref'
 import { parseSqref } from '../model/rules'
 import type { CfRuleJSON, ColumnJSON, StyleJSON, ValidationJSON } from '../model/types'
 import { DEFAULT_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT, type Sheet, type Workbook } from '../model/workbook'
+import type { Engine } from '../formula/engine'
+import { drawingFor } from './xlsx-chart'
 import { escapeXml } from './xml'
 import { writeZip, type ZipEntry } from './zip'
 
@@ -310,7 +312,7 @@ function colsXml(sheet: Sheet, xfOf: (style: number) => number): string {
   return `<cols>${out.join('')}</cols>`
 }
 
-function writeSheet(wb: Workbook, sheet: Sheet, strings: Strings, styles: StylesOut, links: string[], dxf: (s: StyleJSON) => number): string {
+function writeSheet(wb: Workbook, sheet: Sheet, strings: Strings, styles: StylesOut, links: string[], dxf: (s: StyleJSON) => number, drawing: boolean): string {
   const xfOf = (i: number): number => i
   const ext = sheet.extent()
   const parts: string[] = []
@@ -389,6 +391,7 @@ function writeSheet(wb: Workbook, sheet: Sheet, strings: Strings, styles: Styles
     parts.push(`<hyperlinks>${out.join('')}</hyperlinks>`)
   }
   parts.push('<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>')
+  if (drawing) parts.push(`<drawing r:id="rId${links.length + 1}"/>`)
   parts.push('</worksheet>')
   return parts.join('')
 }
@@ -409,10 +412,19 @@ export async function writeXlsx(wb: Workbook, options: XlsxWriteOptions = {}): P
   }
   const sheetXml: string[] = []
   const sheetLinks: string[][] = []
+  // The cached values are enough to fill a chart's caches; nothing needs recalculating to write a file.
+  const cached = { valueAt: (s: Sheet, row: number, col: number) => s.get(row, col)?.v ?? null } as unknown as Engine
+  const drawings: { sheet: number; xml: string; charts: number[] }[] = []
+  const chartParts: string[] = []
   for (const sheet of wb.sheets) {
     const links: string[] = []
-    sheetXml.push(writeSheet(wb, sheet, strings, styles, links, dxf))
+    const has = sheet.charts.length > 0
+    sheetXml.push(writeSheet(wb, sheet, strings, styles, links, dxf, has))
     sheetLinks.push(links)
+    if (has) {
+      const d = drawingFor(wb, sheet, cached)
+      drawings.push({ sheet: sheetXml.length - 1, xml: d.drawing, charts: d.charts.map((c) => chartParts.push(c)) })
+    }
   }
 
   const now = new Date(options.timestamp ?? Date.now()).toISOString().replace(/\.\d+Z$/, 'Z')
@@ -426,6 +438,8 @@ export async function writeXlsx(wb: Workbook, options: XlsxWriteOptions = {}): P
       wb.sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
       '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>' +
+      drawings.map((_, i) => `<Override PartName="/xl/drawings/drawing${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('') +
+      chartParts.map((_, i) => `<Override PartName="/xl/charts/chart${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('') +
       '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
       '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>' +
       '</Types>',
@@ -484,13 +498,26 @@ export async function writeXlsx(wb: Workbook, options: XlsxWriteOptions = {}): P
   sheetXml.forEach((x, i) => {
     add(`xl/worksheets/sheet${i + 1}.xml`, x)
     const links = sheetLinks[i]!
-    if (links.length) {
+    const drawing = drawings.findIndex((d) => d.sheet === i)
+    if (links.length || drawing >= 0) {
       add(
         `xl/worksheets/_rels/sheet${i + 1}.xml.rels`,
-        HEADER + `<Relationships xmlns="${NS_PKG_REL}">` + links.map((u, k) => `<Relationship Id="rId${k + 1}" Type="${NS_REL}/hyperlink" Target="${escapeXml(u)}" TargetMode="External"/>`).join('') + '</Relationships>',
+        HEADER +
+          `<Relationships xmlns="${NS_PKG_REL}">` +
+          links.map((u, k) => `<Relationship Id="rId${k + 1}" Type="${NS_REL}/hyperlink" Target="${escapeXml(u)}" TargetMode="External"/>`).join('') +
+          (drawing >= 0 ? `<Relationship Id="rId${links.length + 1}" Type="${NS_REL}/drawing" Target="../drawings/drawing${drawing + 1}.xml"/>` : '') +
+          '</Relationships>',
       )
     }
   })
+  drawings.forEach((d, i) => {
+    add(`xl/drawings/drawing${i + 1}.xml`, d.xml)
+    add(
+      `xl/drawings/_rels/drawing${i + 1}.xml.rels`,
+      HEADER + `<Relationships xmlns="${NS_PKG_REL}">` + d.charts.map((n, k) => `<Relationship Id="rId${k + 1}" Type="${NS_REL}/chart" Target="../charts/chart${n}.xml"/>`).join('') + '</Relationships>',
+    )
+  })
+  chartParts.forEach((x, i) => add(`xl/charts/chart${i + 1}.xml`, x))
   add('xl/styles.xml', styles.xml(xfs))
   add('xl/sharedStrings.xml', strings.xml())
   return writeZip(entries)

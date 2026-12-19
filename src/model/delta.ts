@@ -1,7 +1,7 @@
 import { clone } from './clone'
 import type { Range } from './ref'
 import { mergeStyle } from './style'
-import type { CfRuleJSON, ColumnJSON, DefinedNameJSON, ErrorCode, LinkJSON, RowJSON, StyleJSON, ValidationJSON } from './types'
+import type { CfRuleJSON, ChartJSON, ColumnJSON, DefinedNameJSON, ErrorCode, LinkJSON, RowJSON, StyleJSON, ValidationJSON } from './types'
 import { keyOf, posOfKey } from './ref'
 import { MAX_SHEETS, Sheet, type Cell, type CellScalar, type Workbook } from './workbook'
 
@@ -36,6 +36,7 @@ export type Delta =
   | { t: 'merges'; sheet: string; before: Range[]; after: Range[] }
   | { t: 'cf'; sheet: string; before: CfRuleJSON[]; after: CfRuleJSON[] }
   | { t: 'validations'; sheet: string; before: ValidationJSON[]; after: ValidationJSON[] }
+  | { t: 'charts'; sheet: string; before: ChartJSON[]; after: ChartJSON[] }
   | { t: 'link'; sheet: string; row: number; col: number; before?: LinkJSON; after?: LinkJSON }
   | { t: 'freeze'; sheet: string; before: { rows: number; cols: number }; after: { rows: number; cols: number } }
   | { t: 'filter'; sheet: string; before?: Range; after?: Range }
@@ -163,6 +164,8 @@ export function withBefore(wb: Workbook, d: Delta): Delta {
       return { ...d, before: clone(sheet.cf) }
     case 'validations':
       return { ...d, before: clone(sheet.validations) }
+    case 'charts':
+      return { ...d, before: clone(sheet.charts) }
     case 'link': {
       const out: Delta = { ...d }
       const before = sheet.links.get(keyOf(d.row, d.col))
@@ -206,6 +209,7 @@ export function clearingDeltas(wb: Workbook, name: string): Delta[] {
   if (sheet.merges.length) out.push({ t: 'merges', sheet: name, before: sheet.merges.map((r) => ({ ...r })), after: [] })
   if (sheet.cf.length) out.push({ t: 'cf', sheet: name, before: clone(sheet.cf), after: [] })
   if (sheet.validations.length) out.push({ t: 'validations', sheet: name, before: clone(sheet.validations), after: [] })
+  if (sheet.charts.length) out.push({ t: 'charts', sheet: name, before: clone(sheet.charts), after: [] })
   if (sheet.freeze.rows || sheet.freeze.cols) out.push({ t: 'freeze', sheet: name, before: { ...sheet.freeze }, after: { rows: 0, cols: 0 } })
   if (sheet.filter) out.push({ t: 'filter', sheet: name, before: { ...sheet.filter } })
   return out
@@ -295,6 +299,9 @@ export function applyDelta(wb: Workbook, d: Delta): Applied {
       return { structural: true }
     case 'validations':
       sheet.validations = d.after.map((v) => clone(v))
+      return { structural: true }
+    case 'charts':
+      sheet.charts = d.after.map((c) => clone(c))
       return { structural: true }
     case 'link': {
       const key = keyOf(d.row, d.col)

@@ -1,4 +1,5 @@
 import { clone } from './clone'
+import { parseChart, MAX_CHARTS } from './chart'
 import { Engine, type CellRef, type EngineOptions } from '../formula/engine'
 import { adjustFormula, mapSpan, moveIndex, renameSheetInFormula, shiftFormula, type Structure } from '../formula/refs'
 import { continueSeries } from './fill'
@@ -7,7 +8,7 @@ import { interpretInput, type Interpreted } from './interpret'
 import { MAX_COLS, MAX_ROWS, intersects, keyOf, normalise, posOfKey, rangeSize, type Range } from './ref'
 import { mergeStyle } from './style'
 import { checkRuleCount, parseCfRule, parseLink, parseSqref, parseValidation, sqrefName } from './rules'
-import { SheetError, type BorderJSON, type CfRuleJSON, type ColumnJSON, type DefinedNameJSON, type LinkJSON, type RowJSON, type StyleJSON, type ValidationJSON } from './types'
+import { SheetError, type BorderJSON, type CfRuleJSON, type ChartJSON, type ColumnJSON, type DefinedNameJSON, type LinkJSON, type RowJSON, type StyleJSON, type ValidationJSON } from './types'
 import { Workbook, checkSheetName, parseWorkbook, type Cell, type CellScalar, type Sheet } from './workbook'
 
 export interface SessionOptions {
@@ -593,6 +594,7 @@ export class Session {
       if (nf !== frozen) this.setFreeze(sheet, s.axis === 'row' ? nf : fr.rows, s.axis === 'col' ? nf : fr.cols)
     }
     this.restructureRules(sheet, s, span, adjust)
+    this.restructureCharts(sheet, s)
     const names = wb.names.map((n) => ({ ...n, ref: adjustFormula(n.ref, n.sheet ?? '', sheet.name, s) }))
     if (JSON.stringify(names) !== JSON.stringify(wb.names)) this.rec({ t: 'names', before: wb.names.map((n) => ({ ...n })), after: names })
   }
@@ -663,8 +665,64 @@ export class Session {
     for (const a of arrivals) this.rec({ t: 'link', sheet: sheet.name, row: a.row, col: a.col, after: { ...a.link } })
   }
 
-  // Data
+  // Charts
 
+  private setCharts(sheet: Sheet, after: ChartJSON[]): void {
+    this.transact(() => this.rec({ t: 'charts', sheet: sheet.name, before: clone(sheet.charts), after }))
+  }
+
+  /** Puts a chart on a sheet. Its `id` must not be in use. */
+  addChart(sheet: Sheet, chart: ChartJSON): ChartJSON {
+    const c = parseChart(chart)
+    if (sheet.charts.some((x) => x.id === c.id)) throw new SheetError(`There is already a chart "${c.id}"`)
+    if (sheet.charts.length >= MAX_CHARTS) throw new SheetError(`A sheet holds at most ${MAX_CHARTS} charts`)
+    this.setCharts(sheet, [...clone(sheet.charts), c])
+    return c
+  }
+
+  /** Changes parts of a chart. The change is made to the chart as it is when this runs, so edits to different parts by different people both stay. */
+  updateChart(sheet: Sheet, id: string, patch: Partial<Omit<ChartJSON, 'id'>>): void {
+    const i = sheet.charts.findIndex((c) => c.id === id)
+    if (i < 0) throw new SheetError(`There is no chart "${id}"`)
+    const next = parseChart({ ...clone(sheet.charts[i]!), ...patch, id })
+    if (JSON.stringify(next) === JSON.stringify(sheet.charts[i])) return
+    const after = clone(sheet.charts)
+    after[i] = next
+    this.setCharts(sheet, after)
+  }
+
+  removeChart(sheet: Sheet, id: string): void {
+    if (!sheet.charts.some((c) => c.id === id)) return
+    this.setCharts(
+      sheet,
+      sheet.charts.filter((c) => c.id !== id).map((c) => clone(c)),
+    )
+  }
+
+  /** Repoints charts after rows or columns moved: the cells they plot, and where the charts stand on `sheet`. */
+  private restructureCharts(sheet: Sheet, s: Structure): void {
+    for (const owner of this.workbook.sheets) {
+      if (owner.charts.length === 0) continue
+      const fix = (f: string | undefined): string | undefined => (f === undefined ? undefined : adjustFormula(f, owner.name, sheet.name, s))
+      const after = owner.charts.map((c) => {
+        const next: ChartJSON = { ...clone(c), series: c.series.map((se) => ({ ...se })) }
+        for (const se of next.series) {
+          se.values = fix(se.values)!
+          if (se.categories !== undefined) se.categories = fix(se.categories)
+          if (se.nameRef !== undefined) se.nameRef = fix(se.nameRef)
+        }
+        if (owner === sheet) {
+          const i = moveIndex(s.axis === 'row' ? c.at.row : c.at.col, s)
+          const moved = i === undefined ? Math.max(0, s.at) : i
+          next.at = s.axis === 'row' ? { ...next.at, row: Math.min(moved, MAX_ROWS - 1) } : { ...next.at, col: Math.min(moved, MAX_COLS - 1) }
+        }
+        return next
+      })
+      if (JSON.stringify(after) !== JSON.stringify(owner.charts)) this.rec({ t: 'charts', sheet: owner.name, before: clone(owner.charts), after })
+    }
+  }
+
+  // Data
   /** Sorts the rows of a range by one or more columns (given as absolute column numbers). Blank cells always go last. */
   sort(sheet: Sheet, range: Range, keys: readonly { col: number; ascending: boolean }[], header = false): void {
     const r = normalise(range)
@@ -888,6 +946,12 @@ export class Session {
             this.put(other, p.row, p.col, { ...cell, f })
           }
         }
+      }
+      for (const owner of wb.sheets) {
+        if (owner.charts.length === 0) continue
+        const fix = (f: string | undefined): string | undefined => (f === undefined ? undefined : renameSheetInFormula(f, from, name))
+        const after = owner.charts.map((c) => ({ ...clone(c), series: c.series.map((se) => ({ ...se, values: fix(se.values)!, ...(se.categories !== undefined ? { categories: fix(se.categories) } : {}), ...(se.nameRef !== undefined ? { nameRef: fix(se.nameRef) } : {}) })) }))
+        if (JSON.stringify(after) !== JSON.stringify(owner.charts)) this.rec({ t: 'charts', sheet: owner.name === from ? name : owner.name, before: clone(owner.charts), after })
       }
       const names = wb.names.map((n) => {
         const out: DefinedNameJSON = { ...n, ref: renameSheetInFormula(n.ref, from, name) }

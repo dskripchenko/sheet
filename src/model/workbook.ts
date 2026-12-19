@@ -1,3 +1,4 @@
+import { parseCharts } from './chart'
 import { clone } from './clone'
 import { MAX_COLS, MAX_ROWS, colIndex, colName, keyOf, normalise, parseCell, parseRange, posOfKey, rangeName, type Pos, type Range } from './ref'
 import { checkRuleCount, parseCfRule, parseLink, parseValidation } from './rules'
@@ -7,6 +8,7 @@ import {
   isErrorCode,
   type CellJSON,
   type CfRuleJSON,
+  type ChartJSON,
   type ColumnJSON,
   type LinkJSON,
   type ValidationJSON,
@@ -49,6 +51,7 @@ export class Sheet {
   merges: Range[] = []
   cf: CfRuleJSON[] = []
   validations: ValidationJSON[] = []
+  charts: ChartJSON[] = []
   links = new Map<number, LinkJSON>()
   freeze = { rows: 0, cols: 0 }
   filter?: Range
@@ -207,6 +210,7 @@ function sheetToJSON(s: Sheet): SheetJSON {
   if (s.merges.length) out.merges = s.merges.map(rangeName)
   if (s.cf.length) out.cf = s.cf.map((r) => clone(r))
   if (s.validations.length) out.validations = s.validations.map((v) => clone(v))
+  if (s.charts.length) out.charts = s.charts.map((c) => clone(c))
   if (s.links.size) {
     out.links = {}
     for (const [key, link] of [...s.links].sort(([a], [b]) => a - b)) {
@@ -316,6 +320,7 @@ function parseSheet(x: unknown, i: number, styleCount: number, taken: string[], 
     checkRuleCount(o.validations.length, 'validations')
     sheet.validations = o.validations.map((v, k) => parseValidation(v, k))
   }
+  if (o.charts !== undefined) sheet.charts = parseCharts(o.charts)
   if (o.links !== undefined) {
     for (const [ref, l] of Object.entries(obj(o.links, 'links'))) {
       const p = parseCell(ref)

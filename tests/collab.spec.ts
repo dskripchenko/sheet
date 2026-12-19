@@ -122,7 +122,7 @@ describe('collaboration', () => {
         const row = Math.floor(rand() * 8)
         const col = Math.floor(rand() * 5)
         try {
-          const kind = Math.floor(rand() * 14)
+          const kind = Math.floor(rand() * 17)
           switch (kind) {
             case 0:
             case 1:
@@ -162,6 +162,15 @@ describe('collaboration', () => {
                 ses.setInput(sheet, row + 1, col, '=A1')
                 ses.styleRange(sheet, { r1: row, c1: col, r2: row, c2: col }, { italic: true })
               })
+              break
+            case 14:
+              ses.addChart(sheet, { id: pick(['a', 'b', 'c']), type: 'column', series: [{ values: 'Sheet1!B2:B4' }], at: { row, col }, w: 300, h: 200 })
+              break
+            case 15:
+              ses.updateChart(sheet, pick(['a', 'b', 'c']), { title: pick(['x', 'y']) })
+              break
+            case 16:
+              ses.removeChart(sheet, pick(['a', 'b', 'c']))
               break
             default:
               ses.setColWidth(sheet, [col], 10 + Math.floor(rand() * 10))
