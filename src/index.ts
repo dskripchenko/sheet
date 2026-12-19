@@ -60,6 +60,11 @@ export {
   step,
   type Selection,
 } from './grid/selection'
+export { currentRegion } from './grid/region'
+export { changeDecimals, presets, type FormatPresets } from './grid/formats'
+export { rangeToHtml } from './grid/clipboard'
+export { applyCriteria, columnValues, type FilterCriteria, type FilterValue } from './grid/filter'
+export { findCells, replaceIn, type FindOptions } from './grid/find'
 export { isSafeUrl, parseSqref, sqrefName } from './model/rules'
 export { Session, type BorderMode, type ChangeEvent, type ClearWhat, type Clip, type PasteMode, type SessionOptions } from './model/session'
 export type { CellData, ColumnData, Delta, SheetProp } from './model/delta'

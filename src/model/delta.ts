@@ -1,3 +1,4 @@
+import { clone } from './clone'
 import type { Range } from './ref'
 import { mergeStyle } from './style'
 import type { CfRuleJSON, ColumnJSON, DefinedNameJSON, ErrorCode, LinkJSON, RowJSON, StyleJSON, ValidationJSON } from './types'
@@ -165,10 +166,10 @@ export function applyDelta(wb: Workbook, d: Delta): Applied {
       sheet.merges = d.after.map((r) => ({ ...r }))
       return { structural: true }
     case 'cf':
-      sheet.cf = d.after.map((r) => structuredClone(r))
+      sheet.cf = d.after.map((r) => clone(r))
       return { structural: true }
     case 'validations':
-      sheet.validations = d.after.map((v) => structuredClone(v))
+      sheet.validations = d.after.map((v) => clone(v))
       return { structural: true }
     case 'link': {
       const key = keyOf(d.row, d.col)

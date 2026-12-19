@@ -119,6 +119,81 @@ export interface SheetLabels {
   dropdown: string
   validationFailed: string
   confirmDeleteSheet: (name: string) => string
+  cfCell: string
+  cfText: string
+  cfExpression: string
+  cfDuplicates: string
+  cfUnique: string
+  cfTop: string
+  cfBottom: string
+  cfAbove: string
+  cfBelow: string
+  cfBlanks: string
+  cfErrors: string
+  cfColorScale: string
+  cfDataBar: string
+  cfIconSet: string
+  opBetween: string
+  opNotBetween: string
+  opEqual: string
+  opNotEqual: string
+  opLess: string
+  opLessEq: string
+  opGreater: string
+  opGreaterEq: string
+  badRange: string
+  rangeLabel: string
+  ruleType: string
+  condition: string
+  value: string
+  valueTo: string
+  formula: string
+  containsText: string
+  rank: string
+  percent: string
+  lowColor: string
+  midColor: string
+  highColor: string
+  barColor: string
+  iconSet: string
+  reverse: string
+  format: string
+  stopIfTrue: string
+  rules: string
+  noRules: string
+  moveUp: string
+  moveDown: string
+  copyOneRange: string
+  findPrev: string
+  invalidUrl: string
+  linkText: string
+  linkUrl: string
+  linkPlace: string
+  linkTip: string
+  removeLink: string
+  pasteBlocked: string
+  showSheet: (name: string) => string
+  save: string
+  customColor: string
+  vList: string
+  vWhole: string
+  vDecimal: string
+  vDate: string
+  vTime: string
+  vLength: string
+  vCustom: string
+  allow: string
+  listItems: string
+  listSource: string
+  dropdownInCell: string
+  allowBlank: string
+  errorAlert: string
+  alertStop: string
+  alertWarning: string
+  alertInfo: string
+  alertTitle: string
+  alertMessage: string
+  inputPrompt: string
 }
 
 export const en: SheetLabels = {
@@ -237,6 +312,81 @@ export const en: SheetLabels = {
   dropdown: 'Show choices',
   validationFailed: 'The value is not allowed here',
   confirmDeleteSheet: (n) => `Delete the sheet "${n}"?`,
+  cfCell: 'Cell value',
+  cfText: 'Text contains',
+  cfExpression: 'Formula',
+  cfDuplicates: 'Duplicates',
+  cfUnique: 'Unique values',
+  cfTop: 'Top',
+  cfBottom: 'Bottom',
+  cfAbove: 'Above average',
+  cfBelow: 'Below average',
+  cfBlanks: 'Blank cells',
+  cfErrors: 'Errors',
+  cfColorScale: 'Colour scale',
+  cfDataBar: 'Data bar',
+  cfIconSet: 'Icon set',
+  opBetween: 'between',
+  opNotBetween: 'not between',
+  opEqual: 'equal to',
+  opNotEqual: 'not equal to',
+  opLess: 'less than',
+  opLessEq: 'less than or equal to',
+  opGreater: 'greater than',
+  opGreaterEq: 'greater than or equal to',
+  badRange: 'That is not a valid range',
+  rangeLabel: 'Apply to range',
+  ruleType: 'Rule',
+  condition: 'Condition',
+  value: 'Value',
+  valueTo: 'And',
+  formula: 'Formula',
+  containsText: 'Text',
+  rank: 'Count',
+  percent: 'Percent',
+  lowColor: 'Lowest value',
+  midColor: 'Midpoint',
+  highColor: 'Highest value',
+  barColor: 'Bar colour',
+  iconSet: 'Icons',
+  reverse: 'Reverse order',
+  format: 'Formatting',
+  stopIfTrue: 'Stop if true',
+  rules: 'Rules',
+  noRules: 'No rules yet',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  copyOneRange: 'Copying works on one range at a time',
+  findPrev: 'Previous',
+  invalidUrl: 'Enter an address that starts with http, https or mailto',
+  linkText: 'Text to show',
+  linkUrl: 'Web address',
+  linkPlace: 'Place in this workbook',
+  linkTip: 'Tooltip',
+  removeLink: 'Remove link',
+  pasteBlocked: 'The browser did not allow reading the clipboard. Use Ctrl+V',
+  showSheet: (n) => `Show "${n}"`,
+  save: 'Save',
+  customColor: 'Custom',
+  vList: 'List',
+  vWhole: 'Whole number',
+  vDecimal: 'Decimal',
+  vDate: 'Date',
+  vTime: 'Time',
+  vLength: 'Text length',
+  vCustom: 'Custom formula',
+  allow: 'Allow',
+  listItems: 'Items, separated by commas',
+  listSource: 'Range with the items',
+  dropdownInCell: 'Show a drop-down in the cell',
+  allowBlank: 'Ignore blank',
+  errorAlert: 'When the value is wrong',
+  alertStop: 'Refuse it',
+  alertWarning: 'Warn',
+  alertInfo: 'Inform',
+  alertTitle: 'Title',
+  alertMessage: 'Message',
+  inputPrompt: 'Hint when the cell is selected',
 }
 
 export const ru: SheetLabels = {
@@ -355,6 +505,81 @@ export const ru: SheetLabels = {
   dropdown: 'Показать варианты',
   validationFailed: 'Такое значение здесь не разрешено',
   confirmDeleteSheet: (n) => `Удалить лист «${n}»?`,
+  cfCell: 'Значение ячейки',
+  cfText: 'Текст содержит',
+  cfExpression: 'Формула',
+  cfDuplicates: 'Повторяющиеся значения',
+  cfUnique: 'Уникальные значения',
+  cfTop: 'Наибольшие',
+  cfBottom: 'Наименьшие',
+  cfAbove: 'Выше среднего',
+  cfBelow: 'Ниже среднего',
+  cfBlanks: 'Пустые ячейки',
+  cfErrors: 'Ошибки',
+  cfColorScale: 'Цветовая шкала',
+  cfDataBar: 'Гистограмма',
+  cfIconSet: 'Набор значков',
+  opBetween: 'между',
+  opNotBetween: 'вне диапазона',
+  opEqual: 'равно',
+  opNotEqual: 'не равно',
+  opLess: 'меньше',
+  opLessEq: 'меньше или равно',
+  opGreater: 'больше',
+  opGreaterEq: 'больше или равно',
+  badRange: 'Некорректный диапазон',
+  rangeLabel: 'Диапазон',
+  ruleType: 'Правило',
+  condition: 'Условие',
+  value: 'Значение',
+  valueTo: 'И',
+  formula: 'Формула',
+  containsText: 'Текст',
+  rank: 'Количество',
+  percent: 'Процент',
+  lowColor: 'Наименьшее',
+  midColor: 'Среднее',
+  highColor: 'Наибольшее',
+  barColor: 'Цвет полосы',
+  iconSet: 'Значки',
+  reverse: 'Обратный порядок',
+  format: 'Оформление',
+  stopIfTrue: 'Остановить, если истина',
+  rules: 'Правила',
+  noRules: 'Правил пока нет',
+  moveUp: 'Вверх',
+  moveDown: 'Вниз',
+  copyOneRange: 'Копировать можно только один диапазон',
+  findPrev: 'Предыдущее',
+  invalidUrl: 'Введите адрес, который начинается с http, https или mailto',
+  linkText: 'Текст ссылки',
+  linkUrl: 'Адрес в интернете',
+  linkPlace: 'Место в этой книге',
+  linkTip: 'Подсказка',
+  removeLink: 'Удалить ссылку',
+  pasteBlocked: 'Браузер не разрешил читать буфер обмена. Нажмите Ctrl+V',
+  showSheet: (n) => `Показать «${n}»`,
+  save: 'Сохранить',
+  customColor: 'Другой цвет',
+  vList: 'Список',
+  vWhole: 'Целое число',
+  vDecimal: 'Число',
+  vDate: 'Дата',
+  vTime: 'Время',
+  vLength: 'Длина текста',
+  vCustom: 'Формула',
+  allow: 'Разрешить',
+  listItems: 'Значения через запятую',
+  listSource: 'Диапазон со значениями',
+  dropdownInCell: 'Показывать список в ячейке',
+  allowBlank: 'Пропускать пустые',
+  errorAlert: 'Если значение не подходит',
+  alertStop: 'Не принимать',
+  alertWarning: 'Предупредить',
+  alertInfo: 'Сообщить',
+  alertTitle: 'Заголовок',
+  alertMessage: 'Сообщение',
+  inputPrompt: 'Подсказка при выборе ячейки',
 }
 
 export const LOCALES: Record<string, SheetLabels> = { en, ru }

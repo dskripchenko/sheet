@@ -69,13 +69,9 @@
     "release": "pnpm build && changeset publish"
   },
   "peerDependencies": {
-    "@dskripchenko/ui": "^1.35.0",
     "vue": "^3.4.0"
   },
   "peerDependenciesMeta": {
-    "@dskripchenko/ui": {
-      "optional": true
-    },
     "vue": {
       "optional": true
     }

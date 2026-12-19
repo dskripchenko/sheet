@@ -1,3 +1,4 @@
+import { clone } from './clone'
 import { MAX_COLS, MAX_ROWS, colIndex, colName, keyOf, normalise, parseCell, parseRange, posOfKey, rangeName, type Pos, type Range } from './ref'
 import { checkRuleCount, parseCfRule, parseLink, parseValidation } from './rules'
 import { StyleTable, parseStyle, styleKey } from './style'
@@ -198,8 +199,8 @@ function sheetToJSON(s: Sheet): SheetJSON {
     for (const [r, info] of [...s.rows].sort(([a], [b]) => a - b)) out.rows[String(r + 1)] = { ...info }
   }
   if (s.merges.length) out.merges = s.merges.map(rangeName)
-  if (s.cf.length) out.cf = s.cf.map((r) => structuredClone(r))
-  if (s.validations.length) out.validations = s.validations.map((v) => structuredClone(v))
+  if (s.cf.length) out.cf = s.cf.map((r) => clone(r))
+  if (s.validations.length) out.validations = s.validations.map((v) => clone(v))
   if (s.links.size) {
     out.links = {}
     for (const [key, link] of [...s.links].sort(([a], [b]) => a - b)) {

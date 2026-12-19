@@ -22,7 +22,7 @@ export default defineConfig({
       cssFileName: 'style',
     },
     rollupOptions: {
-      external: ['vue', /^@dskripchenko\/ui($|\/)/],
+      external: ['vue'],
       output: {
         manualChunks: (id) => (id.includes('/src/') && !id.includes('/src/vue/') ? 'core' : undefined),
       },

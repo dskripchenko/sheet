@@ -1,3 +1,4 @@
+import { clone } from './clone'
 import { Engine, type CellRef, type EngineOptions } from '../formula/engine'
 import { adjustFormula, mapSpan, moveIndex, renameSheetInFormula, shiftFormula, type Structure } from '../formula/refs'
 import { continueSeries } from './fill'
@@ -558,13 +559,13 @@ export class Session {
   setConditionalFormats(sheet: Sheet, rules: readonly CfRuleJSON[]): void {
     const after = rules.map((r, i) => parseCfRule(r, i))
     checkRuleCount(after.length, 'conditional formats')
-    this.transact(() => this.rec({ t: 'cf', sheet: sheet.name, before: structuredClone(sheet.cf), after }))
+    this.transact(() => this.rec({ t: 'cf', sheet: sheet.name, before: clone(sheet.cf), after }))
   }
 
   setValidations(sheet: Sheet, rules: readonly ValidationJSON[]): void {
     const after = rules.map((r, i) => parseValidation(r, i))
     checkRuleCount(after.length, 'validations')
-    this.transact(() => this.rec({ t: 'validations', sheet: sheet.name, before: structuredClone(sheet.validations), after }))
+    this.transact(() => this.rec({ t: 'validations', sheet: sheet.name, before: clone(sheet.validations), after }))
   }
 
   /** Puts a hyperlink on a cell, or removes it when `link` is `undefined`. */
@@ -594,7 +595,7 @@ export class Session {
       for (const k of ['a', 'b', 'formula'] as const) if (rule[k] !== undefined) next[k] = fix(rule[k])
       cf.push(next)
     }
-    if (JSON.stringify(cf) !== JSON.stringify(sheet.cf)) this.rec({ t: 'cf', sheet: sheet.name, before: structuredClone(sheet.cf), after: cf })
+    if (JSON.stringify(cf) !== JSON.stringify(sheet.cf)) this.rec({ t: 'cf', sheet: sheet.name, before: clone(sheet.cf), after: cf })
     const validations: ValidationJSON[] = []
     for (const rule of sheet.validations) {
       const range = spans(rule.range)
@@ -604,7 +605,7 @@ export class Session {
       validations.push(next)
     }
     if (JSON.stringify(validations) !== JSON.stringify(sheet.validations)) {
-      this.rec({ t: 'validations', sheet: sheet.name, before: structuredClone(sheet.validations), after: validations })
+      this.rec({ t: 'validations', sheet: sheet.name, before: clone(sheet.validations), after: validations })
     }
     const arrivals: { row: number; col: number; link: LinkJSON }[] = []
     for (const [key, link] of [...sheet.links]) {
