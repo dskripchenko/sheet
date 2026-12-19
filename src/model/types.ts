@@ -1,7 +1,6 @@
 /**
- * The workbook as JSON. This is the one interchange shape of the project: the
- * widget keeps it, saves it, and exchanges it with the server; `php-excel`
- * reads and writes the same fields.
+ * The workbook as JSON. This is the one interchange shape of the package: the
+ * editor keeps it, saves it, and exchanges it with the server.
  *
  * Cells are sparse and addressed by A1 name. Formulas are stored without the
  * leading "=", next to the value they last produced.

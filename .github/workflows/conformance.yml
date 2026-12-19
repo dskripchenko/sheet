@@ -1,0 +1,79 @@
+name: conformance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  xsd-validation:
+    name: OOXML schema validation (ECMA-376)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install xmllint
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxml2-utils
+      - name: Cache OOXML schemas
+        uses: actions/cache@v4
+        with:
+          path: .cache/ooxml-xsd
+          key: ooxml-xsd-${{ hashFiles('scripts/fetch-ooxml-schemas.sh') }}
+      - run: bash scripts/fetch-ooxml-schemas.sh
+      - name: Write the workbooks
+        run: SHEET_CONFORMANCE_DIR=build/conformance pnpm exec vitest run tests/conformance.spec.ts
+      - name: Validate against the ECMA-376 Transitional schemas
+        run: bash scripts/conformance/xsd-check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-workbooks
+          path: build/conformance/
+
+  consumer-smoke:
+    name: Consumer smoke (LibreOffice + openpyxl)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install LibreOffice and openpyxl
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libreoffice-calc
+          python3 -m pip install openpyxl
+      - name: Write the workbooks
+        run: SHEET_CONFORMANCE_DIR=build/conformance pnpm exec vitest run tests/conformance.spec.ts
+      - name: LibreOffice opens and converts them
+        run: |
+          cd build/conformance
+          for f in rich reference-resaved charts; do
+            soffice --headless --convert-to pdf "$f.xlsx"
+            soffice --headless --convert-to csv "$f.xlsx"
+            test -s "$f.pdf"
+            test -s "$f.csv"
+          done
+      - name: openpyxl loads them and finds the charts
+        run: |
+          python3 - <<'PY'
+          import openpyxl
+          for name in ("rich", "reference-resaved", "charts"):
+              wb = openpyxl.load_workbook(f"build/conformance/{name}.xlsx")
+              assert wb.sheetnames, name
+              print(name, wb.sheetnames)
+          ws = openpyxl.load_workbook("build/conformance/charts.xlsx").worksheets[0]
+          assert len(ws._charts) == 7, len(ws._charts)
+          PY
