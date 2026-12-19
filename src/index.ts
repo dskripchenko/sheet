@@ -37,6 +37,10 @@ export {
   type CellScalar,
 } from './model/workbook'
 export { csvToWorkbook, detectDelimiter, parseDelimited, rangeToTSV, sheetToDelimited, type ExportOptions, type ImportOptions, type ParseOptions } from './codec/csv'
+export { readXlsx, type XlsxReadOptions, type XlsxReadResult } from './codec/xlsx-read'
+export { writeXlsx, type XlsxWriteOptions } from './codec/xlsx-write'
+export { CfEvaluator, type CfResult } from './model/cf'
+export { checkInput, listItems, validationAt, type ValidationResult } from './model/validation'
 export { isSafeUrl, parseSqref, sqrefName } from './model/rules'
 export { Session, type BorderMode, type ChangeEvent, type ClearWhat, type Clip, type PasteMode, type SessionOptions } from './model/session'
 export type { CellData, ColumnData, Delta, SheetProp } from './model/delta'

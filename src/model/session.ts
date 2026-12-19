@@ -13,6 +13,12 @@ export interface SessionOptions {
   engine?: EngineOptions
   /** How many edits can be undone. */
   historyLimit?: number
+  /**
+   * Keep the values formulas already have instead of calculating them all on
+   * opening. Use it for a file another program calculated; formulas without a
+   * value are calculated anyway.
+   */
+  trustCached?: boolean
 }
 
 export interface ChangeEvent {
@@ -58,6 +64,7 @@ export class Session {
   private readonly listeners = new Set<(e: ChangeEvent) => void>()
   private readonly deltaListeners = new Set<(d: Delta[], source: ChangeEvent['source']) => void>()
   private readonly limit: number
+  private readonly trust: boolean
 
   constructor(
     readonly workbook: Workbook,
@@ -65,7 +72,8 @@ export class Session {
   ) {
     this.engine = new Engine(workbook, options.engine)
     this.limit = options.historyLimit ?? 200
-    this.engine.rebuild()
+    this.trust = options.trustCached === true
+    this.engine.rebuild(this.trust ? 'missing' : 'all')
   }
 
   static fromJSON(json: unknown, options?: SessionOptions): Session {
@@ -145,8 +153,11 @@ export class Session {
   private settle(tx: Tx, source: ChangeEvent['source']): void {
     if (tx.deltas.length === 0) return
     let cells: CellRef[] = []
-    if (tx.rebuild) this.engine.rebuild()
-    else cells = this.engine.recalc([...tx.refs.values()])
+    if (tx.rebuild) {
+      const removed = tx.deltas.some((d) => d.t === 'removeSheet' || d.t === 'addSheet')
+      this.engine.rebuild(this.trust && !removed ? 'missing' : 'all')
+      if (this.trust && !removed) cells = this.engine.recalc([...tx.refs.values()])
+    } else cells = this.engine.recalc([...tx.refs.values()])
     const e: ChangeEvent = { cells, structural: tx.structural, source }
     for (const l of this.listeners) l(e)
   }

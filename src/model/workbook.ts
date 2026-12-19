@@ -17,7 +17,8 @@ import {
   type WorkbookJSON,
 } from './types'
 
-export const DEFAULT_COLUMN_WIDTH = 8.43
+/** The width of a column nobody sized, in the unit files use: 64 pixels at 7 pixels to a character. */
+export const DEFAULT_COLUMN_WIDTH = 64 / 7
 export const DEFAULT_ROW_HEIGHT = 15
 export const MAX_SHEETS = 255
 const MAX_CELLS = 5_000_000

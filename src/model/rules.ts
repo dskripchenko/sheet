@@ -105,6 +105,7 @@ export function parseValidation(x: unknown, i: number): ValidationJSON {
     if (o.items !== undefined) {
       if (!Array.isArray(o.items) || o.items.length === 0 || !o.items.every((s) => typeof s === 'string')) throw new SheetError(`${where}.items must be a list of text`)
       out.items = o.items as string[]
+      if (out.items.some((s) => s.includes(',')) || out.items.join(',').length > 255) throw new SheetError(`${where}.items cannot hold commas, and they take 255 characters in all; use a source range instead`)
     } else out.source = text(o.source, `${where}.source`)
   } else if (type === 'custom') out.a = text(o.a, `${where}.a`)
   else {

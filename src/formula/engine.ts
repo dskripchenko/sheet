@@ -72,8 +72,11 @@ export class Engine {
     this.options = { now: options.now ?? Date.now, random: options.random ?? Math.random, locale: options.locale }
   }
 
-  /** Reads every formula again and calculates all of them; call it after loading or after changing names, sheets or structure. */
-  rebuild(): void {
+  /**
+   * Reads every formula again and calculates them; call it after loading or after changing names or sheets.
+   * With `missing`, a formula that already has a value keeps it, which is right for a file that another program calculated.
+   */
+  rebuild(mode: 'all' | 'missing' = 'all'): void {
     this.formulas.clear()
     this.dependents.clear()
     this.rangeDeps.clear()
@@ -87,6 +90,12 @@ export class Engine {
       }
     }
     this.pending = new Set(this.formulas.keys())
+    if (mode === 'missing') {
+      for (const info of this.formulas.values()) {
+        const cell = info.sheet.get(info.row, info.col)
+        if (cell && (cell.v !== undefined || cell.e !== undefined)) this.pending.delete(info.id)
+      }
+    }
     this.run([...this.pending])
   }
 
