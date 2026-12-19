@@ -2,7 +2,7 @@ import { clone } from './clone'
 import { Engine, type CellRef, type EngineOptions } from '../formula/engine'
 import { adjustFormula, mapSpan, moveIndex, renameSheetInFormula, shiftFormula, type Structure } from '../formula/refs'
 import { continueSeries } from './fill'
-import { applyDelta, cellToData, colToData, dataToCell, invert, sameData, type CellData, type Delta, type SheetProp } from './delta'
+import { applyDelta, cellToData, colToData, dataToCell, clearingDeltas, feasible, invert, sameData, withBefore, type CellData, type Delta, type SheetProp } from './delta'
 import { interpretInput, type Interpreted } from './interpret'
 import { MAX_COLS, MAX_ROWS, intersects, keyOf, normalise, posOfKey, rangeSize, type Range } from './ref'
 import { mergeStyle } from './style'
@@ -63,7 +63,8 @@ export class Session {
   private redoStack: Delta[][] = []
   private tx: Tx | null = null
   private readonly listeners = new Set<(e: ChangeEvent) => void>()
-  private readonly deltaListeners = new Set<(d: Delta[], source: ChangeEvent['source']) => void>()
+  private readonly deltaListeners = new Set<(d: Delta[], source: ChangeEvent['source'], step: Delta[]) => void>()
+  private quiet: { deltas: Delta[] } | null = null
   private readonly limit: number
   private readonly trust: boolean
 
@@ -96,7 +97,7 @@ export class Session {
   }
 
   /** Calls `fn` with the changes of every edit, undo and redo, to send them elsewhere. */
-  onDeltas(fn: (d: Delta[], source: ChangeEvent['source']) => void): () => void {
+  onDeltas(fn: (d: Delta[], source: ChangeEvent['source'], step: Delta[]) => void): () => void {
     this.deltaListeners.add(fn)
     return () => this.deltaListeners.delete(fn)
   }
@@ -109,6 +110,20 @@ export class Session {
     return this.redoStack.length > 0
   }
 
+  /** Runs an edit inside the current step; if it throws, only its own changes are taken back before the error goes on. */
+  attempt(fn: () => void): void {
+    const tx = this.tx
+    if (!tx) return this.transact(fn)
+    const mark = tx.deltas.length
+    try {
+      fn()
+    } catch (e) {
+      for (const d of tx.deltas.splice(mark).reverse()) applyDelta(this.workbook, invert(d))
+      this.engine.rebuild()
+      throw e
+    }
+  }
+
   /** Runs several edits as one step of history. */
   batch<T>(fn: () => T): T {
     return this.transact(fn)
@@ -118,7 +133,7 @@ export class Session {
     const step = this.undoStack.pop()
     if (!step) return false
     const inverse = [...step].reverse().map(invert)
-    this.replay(inverse, 'undo')
+    this.replay(inverse, 'undo', step)
     this.redoStack.push(step)
     return true
   }
@@ -126,21 +141,47 @@ export class Session {
   redo(): boolean {
     const step = this.redoStack.pop()
     if (!step) return false
-    this.replay(step, 'redo')
+    this.replay(step, 'redo', step)
     this.undoStack.push(step)
     return true
   }
 
-  /** Applies changes that came from another copy of the workbook. They do not enter the history. */
-  applyRemote(deltas: Delta[]): void {
-    this.replay(deltas, 'remote')
+  /**
+   * Runs edits that must not enter the history or be announced, and returns
+   * the changes they made. Used to repeat edits on top of a changed workbook.
+   */
+  silently<T>(fn: () => T): { result: T; deltas: Delta[] } {
+    const outer = this.quiet
+    const mine = { deltas: [] as Delta[] }
+    this.quiet = mine
+    try {
+      const result = fn()
+      return { result, deltas: mine.deltas }
+    } finally {
+      this.quiet = outer
+    }
   }
 
-  private replay(deltas: Delta[], source: ChangeEvent['source']): void {
+  /** Applies changes that came from another copy of the workbook. They do not enter the history. */
+  applyRemote(deltas: Delta[]): Delta[] {
+    return this.replay(deltas, 'remote')
+  }
+
+  /** Applies changes made elsewhere or earlier; returns them with what they replaced read from this workbook. */
+  private replay(deltas: Delta[], source: ChangeEvent['source'], step: Delta[] = deltas): Delta[] {
     const tx: Tx = { deltas: [], refs: new Map(), structural: false, rebuild: false }
-    for (const d of deltas) this.record(tx, d)
+    for (const d of deltas) {
+      const real = withBefore(this.workbook, d)
+      if (!feasible(this.workbook, real)) {
+        for (const done of tx.deltas.reverse()) applyDelta(this.workbook, invert(done))
+        return []
+      }
+      if (real.t === 'removeSheet') for (const c of clearingDeltas(this.workbook, real.name)) this.record(tx, c)
+      this.record(tx, real)
+    }
     this.settle(tx, source)
-    if (source !== 'remote') for (const l of this.deltaListeners) l(deltas, source)
+    if (source !== 'remote') for (const l of this.deltaListeners) l(tx.deltas, source, step)
+    return tx.deltas
   }
 
   private record(tx: Tx, d: Delta): void {
@@ -177,12 +218,15 @@ export class Session {
       throw e
     }
     this.tx = null
-    if (tx.deltas.length) {
+    if (this.quiet) {
+      this.quiet.deltas.push(...tx.deltas)
+      this.settle(tx, 'remote')
+    } else if (tx.deltas.length) {
       this.undoStack.push(tx.deltas)
       if (this.undoStack.length > this.limit) this.undoStack.shift()
       this.redoStack = []
       this.settle(tx, 'local')
-      for (const l of this.deltaListeners) l(tx.deltas, 'local')
+      for (const l of this.deltaListeners) l(tx.deltas, 'local', tx.deltas)
     }
     return result
   }
@@ -819,13 +863,7 @@ export class Session {
     if (wb.sheets.length <= 1) throw new SheetError('A workbook needs at least one sheet')
     if (wb.sheets.filter((s) => !s.hidden && s !== sheet).length === 0) throw new SheetError('A workbook needs a visible sheet')
     this.transact(() => {
-      for (const key of [...sheet.cells.keys()]) {
-        const p = posOfKey(key)
-        this.put(sheet, p.row, p.col, undefined)
-      }
-      for (const c of [...sheet.cols.keys()]) this.patchCol(sheet, c, (x) => Object.keys(x).forEach((k) => delete (x as Record<string, unknown>)[k]))
-      for (const r of [...sheet.rows.keys()]) this.patchRow(sheet, r, (x) => Object.keys(x).forEach((k) => delete (x as Record<string, unknown>)[k]))
-      this.setMerges(sheet, [])
+      for (const d of clearingDeltas(wb, sheet.name)) this.rec(d)
       const props: { hidden?: boolean; gridlines?: boolean; tabColor?: string } = {}
       if (sheet.hidden) props.hidden = true
       if (!sheet.gridlines) props.gridlines = false

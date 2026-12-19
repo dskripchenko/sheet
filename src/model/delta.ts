@@ -2,8 +2,8 @@ import { clone } from './clone'
 import type { Range } from './ref'
 import { mergeStyle } from './style'
 import type { CfRuleJSON, ColumnJSON, DefinedNameJSON, ErrorCode, LinkJSON, RowJSON, StyleJSON, ValidationJSON } from './types'
-import { keyOf } from './ref'
-import { Sheet, type Cell, type CellScalar, type Workbook } from './workbook'
+import { keyOf, posOfKey } from './ref'
+import { MAX_SHEETS, Sheet, type Cell, type CellScalar, type Workbook } from './workbook'
 
 /**
  * A cell as a change carries it. The style is spelled out, not an index into
@@ -109,6 +109,131 @@ export function invert(d: Delta): Delta {
   }
 }
 
+/**
+ * The change with its `before` read from the workbook as it is now. A change
+ * taken from history or from another copy may have been made against another
+ * state; taking it back must restore what is really there.
+ */
+export function withBefore(wb: Workbook, d: Delta): Delta {
+  switch (d.t) {
+    case 'names':
+      return { ...d, before: wb.names.map((n) => ({ ...n })) }
+    case 'removeSheet': {
+      const s = wb.sheet(d.name)
+      if (!s) return d
+      const props: SheetProps = {}
+      if (s.hidden) props.hidden = true
+      if (!s.gridlines) props.gridlines = false
+      if (s.tabColor) props.tabColor = s.tabColor
+      return { ...d, at: wb.sheets.indexOf(s), props }
+    }
+    case 'addSheet':
+    case 'rename':
+    case 'moveSheet':
+      return d
+    default:
+  }
+  const sheet = wb.sheet(d.sheet)
+  if (!sheet) return d
+  switch (d.t) {
+    case 'cell': {
+      const out: Delta = { ...d }
+      const before = cellToData(wb, sheet.get(d.row, d.col))
+      if (before) out.before = before
+      else delete out.before
+      return out
+    }
+    case 'col': {
+      const out: Delta = { ...d }
+      const before = colToData(wb, sheet.cols.get(d.col))
+      if (before) out.before = before
+      else delete out.before
+      return out
+    }
+    case 'row': {
+      const out: Delta = { ...d }
+      const before = sheet.rows.get(d.row)
+      if (before) out.before = { ...before }
+      else delete out.before
+      return out
+    }
+    case 'merges':
+      return { ...d, before: sheet.merges.map((r) => ({ ...r })) }
+    case 'cf':
+      return { ...d, before: clone(sheet.cf) }
+    case 'validations':
+      return { ...d, before: clone(sheet.validations) }
+    case 'link': {
+      const out: Delta = { ...d }
+      const before = sheet.links.get(keyOf(d.row, d.col))
+      if (before) out.before = { ...before }
+      else delete out.before
+      return out
+    }
+    case 'freeze':
+      return { ...d, before: { ...sheet.freeze } }
+    case 'filter': {
+      const out: Delta = { ...d }
+      if (sheet.filter) out.before = { ...sheet.filter }
+      else delete out.before
+      return out
+    }
+    case 'prop': {
+      const before = d.prop === 'tabColor' ? sheet.tabColor : d.prop === 'hidden' ? sheet.hidden : sheet.gridlines
+      return { ...d, before }
+    }
+  }
+}
+
+/**
+ * The changes that empty a sheet. A removed sheet is emptied first so that
+ * taking the removal back also brings its content back.
+ */
+export function clearingDeltas(wb: Workbook, name: string): Delta[] {
+  const sheet = wb.sheet(name)
+  if (!sheet) return []
+  const out: Delta[] = []
+  for (const [key, cell] of sheet.cells) {
+    const p = posOfKey(key)
+    out.push({ t: 'cell', sheet: name, row: p.row, col: p.col, before: cellToData(wb, cell) })
+  }
+  for (const [col, c] of sheet.cols) out.push({ t: 'col', sheet: name, col, before: colToData(wb, c) })
+  for (const [row, r] of sheet.rows) out.push({ t: 'row', sheet: name, row, before: { ...r } })
+  for (const [key, l] of sheet.links) {
+    const p = posOfKey(key)
+    out.push({ t: 'link', sheet: name, row: p.row, col: p.col, before: { ...l } })
+  }
+  if (sheet.merges.length) out.push({ t: 'merges', sheet: name, before: sheet.merges.map((r) => ({ ...r })), after: [] })
+  if (sheet.cf.length) out.push({ t: 'cf', sheet: name, before: clone(sheet.cf), after: [] })
+  if (sheet.validations.length) out.push({ t: 'validations', sheet: name, before: clone(sheet.validations), after: [] })
+  if (sheet.freeze.rows || sheet.freeze.cols) out.push({ t: 'freeze', sheet: name, before: { ...sheet.freeze }, after: { rows: 0, cols: 0 } })
+  if (sheet.filter) out.push({ t: 'filter', sheet: name, before: { ...sheet.filter } })
+  return out
+}
+
+/**
+ * Whether a change can be made to this workbook. A batch of exact changes
+ * (an undo, or one from another copy) may have been made against a workbook
+ * that has since lost or gained a sheet; applying it would break the
+ * workbook, so such a batch is dropped as a whole.
+ */
+export function feasible(wb: Workbook, d: Delta): boolean {
+  switch (d.t) {
+    case 'addSheet':
+      return !wb.sheet(d.name) && wb.sheets.length < MAX_SHEETS
+    case 'removeSheet':
+      return wb.sheets.length > 1 && !!wb.sheet(d.name)
+    case 'rename':
+      return !!wb.sheet(d.from) && (d.from.toLowerCase() === d.to.toLowerCase() || !wb.sheet(d.to))
+    case 'moveSheet':
+      return d.from >= 0 && d.from < wb.sheets.length && d.to >= 0 && d.to < wb.sheets.length
+    case 'names':
+      return true
+    default:
+      return !!wb.sheet(d.sheet)
+  }
+}
+
 export interface Applied {
   /** The sheet and cell, for a delta that changed a cell. */
   cell?: { sheet: Sheet; row: number; col: number }
@@ -122,7 +247,7 @@ export interface Applied {
 export function applyDelta(wb: Workbook, d: Delta): Applied {
   switch (d.t) {
     case 'addSheet': {
-      const sheet = new Sheet(d.name)
+      const sheet = wb.adopt(new Sheet(d.name))
       Object.assign(sheet, d.props ?? {})
       wb.sheets.splice(Math.min(d.at, wb.sheets.length), 0, sheet)
       return { structural: true, rebuild: true }

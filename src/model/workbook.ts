@@ -39,11 +39,10 @@ export function isBlank(c: Cell | undefined): boolean {
   return !c || (c.v === undefined && c.f === undefined && c.e === undefined)
 }
 
-let nextSheetId = 1
 
 export class Sheet {
-  /** Identifies the sheet for as long as the program runs, through renames and moves; it is not saved. */
-  readonly id = nextSheetId++
+  /** Identifies the sheet within its workbook for as long as the program runs, through renames and moves; it is not saved. */
+  id = 0
   readonly cells = new Map<number, Cell>()
   readonly cols = new Map<number, ColumnJSON>()
   readonly rows = new Map<number, RowJSON>()
@@ -115,10 +114,17 @@ export class Sheet {
 
 export class Workbook {
   sheets: Sheet[] = []
+  private lastSheetId = 0
   styles = new StyleTable()
   names: DefinedNameJSON[] = []
   date1904 = false
   props: { title?: string; creator?: string } = {}
+
+  /** Gives a new sheet its id; ids are not reused, so a removed sheet's id never names another sheet. */
+  adopt(sheet: Sheet): Sheet {
+    sheet.id = ++this.lastSheetId
+    return sheet
+  }
 
   sheet(name: string): Sheet | undefined {
     const n = name.toLowerCase()
@@ -133,7 +139,7 @@ export class Workbook {
   addSheet(name: string, at?: number): Sheet {
     checkSheetName(name, this.sheets.map((s) => s.name))
     if (this.sheets.length >= MAX_SHEETS) throw new SheetError(`A workbook holds at most ${MAX_SHEETS} sheets`)
-    const sheet = new Sheet(name)
+    const sheet = this.adopt(new Sheet(name))
     this.sheets.splice(at ?? this.sheets.length, 0, sheet)
     return sheet
   }
@@ -359,7 +365,7 @@ export function parseWorkbook(input: unknown): Workbook {
   o.sheets.forEach((s: unknown, i: number) => {
     const sheet = parseSheet(s, i, styles.length, taken, budget)
     taken.push(sheet.name)
-    wb.sheets.push(sheet)
+    wb.sheets.push(wb.adopt(sheet))
   })
   if (wb.sheets.every((s) => s.hidden)) throw new SheetError('A workbook needs a visible sheet')
 

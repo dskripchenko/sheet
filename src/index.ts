@@ -76,3 +76,4 @@ export { formatGeneral, formatValue, isDateFormat, BUILTIN_FORMATS, EN, type For
 export { isLeapYear, partsToSerial, serialToParts, type DateParts } from './format/serial'
 export { parseTypedNumber, type TypedNumber } from './format/input'
 export { Engine, FUNCTION_NAMES, FormulaSyntaxError, mapNodes, parseFormula, printFormula, walk, type BinaryOp, type CellRef, type EngineOptions, type Node, type RangeNode, type RefNode } from './formula'
+export * from './collab'
