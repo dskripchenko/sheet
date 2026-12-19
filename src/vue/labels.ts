@@ -1,0 +1,366 @@
+/**
+ * Interface strings. English and Russian ship with the package; a host passes
+ * `labels` to override any of them, or a whole dictionary for another
+ * language.
+ */
+export interface SheetLabels {
+  undo: string
+  redo: string
+  bold: string
+  italic: string
+  underline: string
+  strike: string
+  textColor: string
+  fillColor: string
+  borders: string
+  borderAll: string
+  borderOuter: string
+  borderInner: string
+  borderTop: string
+  borderBottom: string
+  borderLeft: string
+  borderRight: string
+  borderNone: string
+  alignLeft: string
+  alignCenter: string
+  alignRight: string
+  alignTop: string
+  alignMiddle: string
+  alignBottom: string
+  wrap: string
+  merge: string
+  unmerge: string
+  numberFormat: string
+  formatGeneral: string
+  formatNumber: string
+  formatCurrency: string
+  formatPercent: string
+  formatDate: string
+  formatTime: string
+  formatDateTime: string
+  formatText: string
+  decimalsMore: string
+  decimalsLess: string
+  freeze: string
+  freezeRow: string
+  freezeCol: string
+  freezeBoth: string
+  unfreeze: string
+  filter: string
+  sortAsc: string
+  sortDesc: string
+  clearFormat: string
+  formulaBar: string
+  nameBox: string
+  cut: string
+  copy: string
+  paste: string
+  pasteValues: string
+  pasteFormats: string
+  insertRowAbove: string
+  insertRowBelow: string
+  insertColLeft: string
+  insertColRight: string
+  deleteRows: string
+  deleteCols: string
+  hideRows: string
+  hideCols: string
+  showHidden: string
+  clearContents: string
+  clearAll: string
+  resizeColumn: string
+  addSheet: string
+  renameSheet: string
+  deleteSheet: string
+  duplicateSheet: string
+  hideSheet: string
+  sheetColor: string
+  moveLeft: string
+  moveRight: string
+  sheets: string
+  count: string
+  sum: string
+  average: string
+  min: string
+  max: string
+  find: string
+  replace: string
+  findNext: string
+  replaceAll: string
+  findPlaceholder: string
+  replacePlaceholder: string
+  matchCase: string
+  noMatches: string
+  replaced: (n: number) => string
+  conditionalFormat: string
+  validation: string
+  link: string
+  open: string
+  saveXlsx: string
+  saveCsv: string
+  chart: string
+  ok: string
+  cancel: string
+  apply: string
+  remove: string
+  add: string
+  close: string
+  filterSearch: string
+  selectAll: string
+  clear: string
+  blanks: string
+  invalidFormula: (message: string) => string
+  merged: string
+  cannotSortMerged: string
+  cannotEditLocked: string
+  openFailed: (message: string) => string
+  openWarnings: (list: string) => string
+  grid: string
+  dropdown: string
+  validationFailed: string
+  confirmDeleteSheet: (name: string) => string
+}
+
+export const en: SheetLabels = {
+  undo: 'Undo',
+  redo: 'Redo',
+  bold: 'Bold',
+  italic: 'Italic',
+  underline: 'Underline',
+  strike: 'Strikethrough',
+  textColor: 'Text colour',
+  fillColor: 'Fill colour',
+  borders: 'Borders',
+  borderAll: 'All borders',
+  borderOuter: 'Outside borders',
+  borderInner: 'Inside borders',
+  borderTop: 'Top border',
+  borderBottom: 'Bottom border',
+  borderLeft: 'Left border',
+  borderRight: 'Right border',
+  borderNone: 'No borders',
+  alignLeft: 'Align left',
+  alignCenter: 'Align centre',
+  alignRight: 'Align right',
+  alignTop: 'Align top',
+  alignMiddle: 'Align middle',
+  alignBottom: 'Align bottom',
+  wrap: 'Wrap text',
+  merge: 'Merge cells',
+  unmerge: 'Unmerge cells',
+  numberFormat: 'Number format',
+  formatGeneral: 'General',
+  formatNumber: 'Number',
+  formatCurrency: 'Currency',
+  formatPercent: 'Percent',
+  formatDate: 'Date',
+  formatTime: 'Time',
+  formatDateTime: 'Date and time',
+  formatText: 'Plain text',
+  decimalsMore: 'More decimal places',
+  decimalsLess: 'Fewer decimal places',
+  freeze: 'Freeze panes',
+  freezeRow: 'Freeze up to this row',
+  freezeCol: 'Freeze up to this column',
+  freezeBoth: 'Freeze up to this cell',
+  unfreeze: 'Unfreeze',
+  filter: 'Filter',
+  sortAsc: 'Sort A to Z',
+  sortDesc: 'Sort Z to A',
+  clearFormat: 'Clear formatting',
+  formulaBar: 'Formula',
+  nameBox: 'Cell or range',
+  cut: 'Cut',
+  copy: 'Copy',
+  paste: 'Paste',
+  pasteValues: 'Paste values only',
+  pasteFormats: 'Paste formatting only',
+  insertRowAbove: 'Insert row above',
+  insertRowBelow: 'Insert row below',
+  insertColLeft: 'Insert column left',
+  insertColRight: 'Insert column right',
+  deleteRows: 'Delete rows',
+  deleteCols: 'Delete columns',
+  hideRows: 'Hide rows',
+  hideCols: 'Hide columns',
+  showHidden: 'Show hidden',
+  clearContents: 'Clear contents',
+  clearAll: 'Clear all',
+  resizeColumn: 'Fit to data',
+  addSheet: 'Add sheet',
+  renameSheet: 'Rename',
+  deleteSheet: 'Delete',
+  duplicateSheet: 'Duplicate',
+  hideSheet: 'Hide',
+  sheetColor: 'Tab colour',
+  moveLeft: 'Move left',
+  moveRight: 'Move right',
+  sheets: 'Sheets',
+  count: 'Count',
+  sum: 'Sum',
+  average: 'Average',
+  min: 'Min',
+  max: 'Max',
+  find: 'Find',
+  replace: 'Replace',
+  findNext: 'Find next',
+  replaceAll: 'Replace all',
+  findPlaceholder: 'Find',
+  replacePlaceholder: 'Replace with',
+  matchCase: 'Match case',
+  noMatches: 'No matches',
+  replaced: (n) => `${n} replaced`,
+  conditionalFormat: 'Conditional formatting',
+  validation: 'Data validation',
+  link: 'Link',
+  open: 'Open file',
+  saveXlsx: 'Download .xlsx',
+  saveCsv: 'Download .csv',
+  chart: 'Chart',
+  ok: 'OK',
+  cancel: 'Cancel',
+  apply: 'Apply',
+  remove: 'Remove',
+  add: 'Add',
+  close: 'Close',
+  filterSearch: 'Search',
+  selectAll: 'Select all',
+  clear: 'Clear',
+  blanks: '(Blanks)',
+  invalidFormula: (m) => `The formula is not valid: ${m}`,
+  merged: 'Merged cells',
+  cannotSortMerged: 'A range with merged cells cannot be sorted',
+  cannotEditLocked: 'This sheet is read only',
+  openFailed: (m) => `The file could not be opened: ${m}`,
+  openWarnings: (l) => `Some content was not imported: ${l}`,
+  grid: 'Spreadsheet',
+  dropdown: 'Show choices',
+  validationFailed: 'The value is not allowed here',
+  confirmDeleteSheet: (n) => `Delete the sheet "${n}"?`,
+}
+
+export const ru: SheetLabels = {
+  undo: 'Отменить',
+  redo: 'Повторить',
+  bold: 'Жирный',
+  italic: 'Курсив',
+  underline: 'Подчёркнутый',
+  strike: 'Зачёркнутый',
+  textColor: 'Цвет текста',
+  fillColor: 'Цвет заливки',
+  borders: 'Границы',
+  borderAll: 'Все границы',
+  borderOuter: 'Внешние границы',
+  borderInner: 'Внутренние границы',
+  borderTop: 'Верхняя граница',
+  borderBottom: 'Нижняя граница',
+  borderLeft: 'Левая граница',
+  borderRight: 'Правая граница',
+  borderNone: 'Без границ',
+  alignLeft: 'По левому краю',
+  alignCenter: 'По центру',
+  alignRight: 'По правому краю',
+  alignTop: 'По верхнему краю',
+  alignMiddle: 'По середине',
+  alignBottom: 'По нижнему краю',
+  wrap: 'Перенос текста',
+  merge: 'Объединить ячейки',
+  unmerge: 'Разъединить ячейки',
+  numberFormat: 'Формат числа',
+  formatGeneral: 'Общий',
+  formatNumber: 'Число',
+  formatCurrency: 'Валюта',
+  formatPercent: 'Процент',
+  formatDate: 'Дата',
+  formatTime: 'Время',
+  formatDateTime: 'Дата и время',
+  formatText: 'Текст',
+  decimalsMore: 'Больше знаков после запятой',
+  decimalsLess: 'Меньше знаков после запятой',
+  freeze: 'Закрепить области',
+  freezeRow: 'Закрепить до этой строки',
+  freezeCol: 'Закрепить до этого столбца',
+  freezeBoth: 'Закрепить до этой ячейки',
+  unfreeze: 'Снять закрепление',
+  filter: 'Фильтр',
+  sortAsc: 'Сортировка от А до Я',
+  sortDesc: 'Сортировка от Я до А',
+  clearFormat: 'Очистить форматирование',
+  formulaBar: 'Формула',
+  nameBox: 'Ячейка или диапазон',
+  cut: 'Вырезать',
+  copy: 'Копировать',
+  paste: 'Вставить',
+  pasteValues: 'Вставить только значения',
+  pasteFormats: 'Вставить только формат',
+  insertRowAbove: 'Вставить строку выше',
+  insertRowBelow: 'Вставить строку ниже',
+  insertColLeft: 'Вставить столбец слева',
+  insertColRight: 'Вставить столбец справа',
+  deleteRows: 'Удалить строки',
+  deleteCols: 'Удалить столбцы',
+  hideRows: 'Скрыть строки',
+  hideCols: 'Скрыть столбцы',
+  showHidden: 'Показать скрытые',
+  clearContents: 'Очистить содержимое',
+  clearAll: 'Очистить всё',
+  resizeColumn: 'По ширине данных',
+  addSheet: 'Добавить лист',
+  renameSheet: 'Переименовать',
+  deleteSheet: 'Удалить',
+  duplicateSheet: 'Дублировать',
+  hideSheet: 'Скрыть',
+  sheetColor: 'Цвет ярлычка',
+  moveLeft: 'Сдвинуть влево',
+  moveRight: 'Сдвинуть вправо',
+  sheets: 'Листы',
+  count: 'Количество',
+  sum: 'Сумма',
+  average: 'Среднее',
+  min: 'Мин',
+  max: 'Макс',
+  find: 'Найти',
+  replace: 'Заменить',
+  findNext: 'Найти далее',
+  replaceAll: 'Заменить все',
+  findPlaceholder: 'Найти',
+  replacePlaceholder: 'Заменить на',
+  matchCase: 'С учётом регистра',
+  noMatches: 'Совпадений нет',
+  replaced: (n) => `Заменено: ${n}`,
+  conditionalFormat: 'Условное форматирование',
+  validation: 'Проверка данных',
+  link: 'Ссылка',
+  open: 'Открыть файл',
+  saveXlsx: 'Скачать .xlsx',
+  saveCsv: 'Скачать .csv',
+  chart: 'Диаграмма',
+  ok: 'ОК',
+  cancel: 'Отмена',
+  apply: 'Применить',
+  remove: 'Удалить',
+  add: 'Добавить',
+  close: 'Закрыть',
+  filterSearch: 'Поиск',
+  selectAll: 'Выбрать все',
+  clear: 'Очистить',
+  blanks: '(Пустые)',
+  invalidFormula: (m) => `Формула неверна: ${m}`,
+  merged: 'Объединённые ячейки',
+  cannotSortMerged: 'Диапазон с объединёнными ячейками нельзя сортировать',
+  cannotEditLocked: 'Лист доступен только для чтения',
+  openFailed: (m) => `Не удалось открыть файл: ${m}`,
+  openWarnings: (l) => `Часть содержимого не импортирована: ${l}`,
+  grid: 'Таблица',
+  dropdown: 'Показать варианты',
+  validationFailed: 'Такое значение здесь не разрешено',
+  confirmDeleteSheet: (n) => `Удалить лист «${n}»?`,
+}
+
+export const LOCALES: Record<string, SheetLabels> = { en, ru }
+
+/** The strings for a language code such as "ru" or "ru-RU", with `overrides` on top. */
+export function resolveLabels(locale: string | undefined, overrides?: Partial<SheetLabels>): SheetLabels {
+  const code = (locale ?? '').toLowerCase().split(/[-_]/)[0] ?? ''
+  return { ...(LOCALES[code] ?? en), ...overrides }
+}

@@ -41,6 +41,25 @@ export { readXlsx, type XlsxReadOptions, type XlsxReadResult } from './codec/xls
 export { writeXlsx, type XlsxWriteOptions } from './codec/xlsx-write'
 export { CfEvaluator, type CfResult } from './model/cf'
 export { checkInput, listItems, validationAt, type ValidationResult } from './model/validation'
+export { GridLayout, PX_PER_CHAR, PX_PER_POINT, type LayoutOptions, type Span } from './grid/layout'
+export {
+  addCell,
+  advance,
+  anchorOf,
+  current,
+  expandMerges,
+  extendTo,
+  isSelected,
+  jump,
+  jumpSelection,
+  move,
+  selectAll,
+  selectCell,
+  selectCols,
+  selectRows,
+  step,
+  type Selection,
+} from './grid/selection'
 export { isSafeUrl, parseSqref, sqrefName } from './model/rules'
 export { Session, type BorderMode, type ChangeEvent, type ClearWhat, type Clip, type PasteMode, type SessionOptions } from './model/session'
 export type { CellData, ColumnData, Delta, SheetProp } from './model/delta'
