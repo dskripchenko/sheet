@@ -120,6 +120,8 @@ export class SheetController {
   /** The grid fills these in so that commands can scroll and focus. */
   reveal: (p: Pos) => void = () => undefined
   focus: () => void = () => undefined
+  /** The formula bar's text area, so that picking cells can write into it while it has the focus. */
+  barInput: HTMLTextAreaElement | null = null
   confirm: (message: string) => boolean
 
   readonly cf: CfEvaluator

@@ -212,25 +212,37 @@ let lastPointer = { x: 0, y: 0 }
 let autoFrame = 0
 let token: { start: number; end: number } | null = null
 
+function editor(e: EditState): HTMLTextAreaElement | null {
+  return e.from === 'grid' ? (input.value ?? null) : ctl.barInput
+}
+
+// The reference last written is replaced by the next click only while the
+// caret still sits right after it; typing or moving the caret ends it.
+function liveToken(e: EditState, caret: number): { start: number; end: number } | null {
+  return token && caret === token.end && token.end <= e.text.length ? token : null
+}
+
 function pointingAllowed(e: EditState): boolean {
   if (!e.text.startsWith('=')) return false
-  const el = input.value
-  const caret = el && e.from === 'grid' ? (el.selectionStart ?? e.text.length) : e.text.length
-  if (token && caret === token.end) return true
+  const el = editor(e)
+  const caret = el?.selectionStart ?? e.text.length
+  if (liveToken(e, caret)) return true
   return /[=(,+\-*/^&<>:;]$/.test(e.text.slice(0, caret))
 }
 
 function writeRef(name: string): void {
   const e = ctl.edit.value
-  const el = input.value
+  const el = e && editor(e)
   if (!e || !el) return
   const caret = el.selectionStart ?? e.text.length
-  const start = token ? token.start : caret
-  const end = token ? token.end : caret
+  const live = liveToken(e, caret)
+  const start = live ? live.start : caret
+  const end = live ? live.end : caret
   const next = e.text.slice(0, start) + name + e.text.slice(end)
   token = { start, end: start + name.length }
   ctl.updateEdit(next)
   el.value = next
+  el.focus({ preventScroll: true })
   el.setSelectionRange(token.end, token.end)
 }
 
@@ -249,7 +261,7 @@ function onPointerdown(ev: PointerEvent): void {
   const sel = ctl.selection.value
   const edit = ctl.edit.value
   if (edit) {
-    if (h.area === 'cell' && edit.from === 'grid' && pointingAllowed(edit)) {
+    if (h.area === 'cell' && pointingAllowed(edit)) {
       const p = { row: h.row, col: h.col }
       writeRef(posName(p))
       drag = { kind: 'point', anchor: p }

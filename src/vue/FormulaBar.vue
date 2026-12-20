@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SheetController } from './controller'
 
 const props = defineProps<{ ctl: SheetController }>()
 const ctl = props.ctl
 const name = ref('')
 const naming = ref(false)
+const area = ref<HTMLTextAreaElement | null>(null)
+
+onMounted(() => {
+  ctl.barInput = area.value
+})
+onBeforeUnmount(() => {
+  if (ctl.barInput === area.value) ctl.barInput = null
+})
 
 const shownName = computed(() => (naming.value ? name.value : (ctl.selection.value, ctl.selectionName)))
 
@@ -72,6 +80,6 @@ function blurBar(ev: FocusEvent): void {
   <div class="dsk-sheet__fbar">
     <input class="dsk-sheet__name" :value="shownName" :aria-label="ctl.labels.nameBox" spellcheck="false" @focus="focusName" @input="name = ($event.target as HTMLInputElement).value" @keydown="nameKey" @blur="naming = false" />
     <span class="dsk-sheet__fx" aria-hidden="true">fx</span>
-    <textarea class="dsk-sheet__formula" rows="1" :value="text" :readonly="ctl.readOnly.value" :aria-label="ctl.labels.formulaBar" spellcheck="false" autocomplete="off" @focus="focusBar" @input="onInput" @keydown="barKey" @blur="blurBar" />
+    <textarea ref="area" class="dsk-sheet__formula" rows="1" :value="text" :readonly="ctl.readOnly.value" :aria-label="ctl.labels.formulaBar" spellcheck="false" autocomplete="off" @focus="focusBar" @input="onInput" @keydown="barKey" @blur="blurBar" />
   </div>
 </template>
