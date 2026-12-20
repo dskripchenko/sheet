@@ -1,6 +1,6 @@
 {
   "name": "@dskripchenko/sheet",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Spreadsheets for the browser: a zero-dependency TypeScript core (workbook model, formula engine, number formats, undoable commands, CSV and XLSX codec) and Vue components with a virtualized grid. MIT, no paid tier",
   "keywords": [
     "spreadsheet",
