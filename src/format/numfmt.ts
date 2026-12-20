@@ -310,6 +310,31 @@ export function formatGeneral(v: number, locale: FormatLocale = EN): string {
   return v < 0 ? '-' + s : s
 }
 
+/**
+ * "General" squeezed into a cell: as Excel does, it gives up decimals one at a
+ * time until the text fits, then turns to scientific notation. Undefined when
+ * nothing fits, so the sheet shows hashes.
+ */
+export function formatGeneralFit(v: number, fits: (text: string) => boolean, locale: FormatLocale = EN): string | undefined {
+  const full = formatGeneral(v, locale)
+  if (fits(full)) return full
+  if (!Number.isFinite(v)) return undefined
+  const abs = Math.abs(v)
+  if (abs >= 1e-4 && abs < 1e11) {
+    for (let d = 9; d >= 0; d--) {
+      const rounded = Number(v.toFixed(d))
+      if (rounded === 0) break
+      const text = formatGeneral(rounded, locale)
+      if (text !== full && fits(text)) return text
+    }
+  }
+  for (let k = 4; k >= 0; k--) {
+    const text = v.toExponential(k).replace(/\.?0+e/, 'e').replace(/e([+-])(\d)$/, 'e$10$2').toUpperCase().replace('.', locale.decimal)
+    if (fits(text)) return text
+  }
+  return undefined
+}
+
 function formatNumberSection(abs: number, tokens: Tok[], locale: FormatLocale): string {
   let scale = 0
   let percent = 0

@@ -1,4 +1,5 @@
 import { defineComponent, h, type PropType, type VNode } from 'vue'
+import { formatGeneralFit } from '../format/numfmt'
 import { intersects, keyOf, type Range } from '../model/ref'
 import { isBlank } from '../model/workbook'
 import type { BorderJSON, StyleJSON } from '../model/types'
@@ -126,7 +127,13 @@ export default defineComponent({
           if (tw > innerW) {
             const cell = sheet.get(r, c)
             const raw = cell?.f !== undefined || cell?.e !== undefined ? ctl.session.engine.valueAt(sheet, r, c) : cell?.v
-            if (typeof raw === 'number' || v.hashes) {
+            const fitted =
+              typeof raw === 'number' && !v.hashes && (!st.format || st.format === 'General')
+                ? formatGeneralFit(raw, (s) => textWidth(s, st) <= innerW, ctl.formatLocale)
+                : undefined
+            if (fitted !== undefined) {
+              text = fitted
+            } else if (typeof raw === 'number' || v.hashes) {
               text = '#'.repeat(Math.max(1, Math.floor(w / 7)))
             } else if (v.align !== 'justify') {
               const need = tw - innerW

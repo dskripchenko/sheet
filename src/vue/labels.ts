@@ -110,6 +110,7 @@ export interface SheetLabels {
   clear: string
   blanks: string
   invalidFormula: (message: string) => string
+  mergedReference: (cell: string, merged: string, anchor: string) => string
   merged: string
   cannotSortMerged: string
   cannotEditLocked: string
@@ -338,6 +339,7 @@ export const en: SheetLabels = {
   clear: 'Clear',
   blanks: '(Blanks)',
   invalidFormula: (m) => `The formula is not valid: ${m}`,
+  mergedReference: (cell, merged, anchor) => `${cell} is part of the merged cells ${merged}: their value is kept in ${anchor}, so ${cell} is empty`,
   merged: 'Merged cells',
   cannotSortMerged: 'A range with merged cells cannot be sorted',
   cannotEditLocked: 'This sheet is read only',
@@ -566,6 +568,7 @@ export const ru: SheetLabels = {
   clear: 'Очистить',
   blanks: '(Пустые)',
   invalidFormula: (m) => `Формула неверна: ${m}`,
+  mergedReference: (cell, merged, anchor) => `${cell} входит в объединённые ячейки ${merged}: значение хранится в ${anchor}, а ${cell} пуста`,
   merged: 'Объединённые ячейки',
   cannotSortMerged: 'Диапазон с объединёнными ячейками нельзя сортировать',
   cannotEditLocked: 'Лист доступен только для чтения',

@@ -15,6 +15,8 @@ import { isSafeUrl } from '../model/rules'
 import { MAX_COLS, MAX_ROWS, colName, keyOf, inRange, normalise, posOfKey, rangeName, type Pos, type Range } from '../model/ref'
 import { Session, type BorderMode, type ChangeEvent, type Clip, type PasteMode } from '../model/session'
 import { chartData } from '../model/chart'
+import { parseFormula } from '../formula/parse'
+import { walk } from '../formula/ast'
 import { SheetError, type ChartJSON, type LinkJSON, type StyleJSON } from '../model/types'
 import { renderChart } from '../chart/render'
 import { checkInput, listItems, validationAt } from '../model/validation'
@@ -611,6 +613,7 @@ export class SheetController {
         return false
       }
       this.clipMark.value = null
+      if (text.startsWith('=')) this.noteMergedReferences(sheet, text)
     }
     this.edit.value = null
     this.editSeq.value++
@@ -625,6 +628,30 @@ export class SheetController {
     }
     this.focus()
     return true
+  }
+
+  /**
+   * A merged range keeps its value in its top left cell and leaves the rest
+   * empty. A formula that reads one of the empty cells gets nothing, which is
+   * easy to miss, so say so.
+   */
+  private noteMergedReferences(sheet: Sheet, text: string): void {
+    let tree
+    try {
+      tree = parseFormula(text.slice(1))
+    } catch {
+      return
+    }
+    const found: string[] = []
+    walk(tree, (n) => {
+      if (n.k !== 'ref' || found.length) return
+      const target = n.sheet === undefined ? sheet : this.wb.sheets.find((s) => s.name.toLowerCase() === n.sheet!.toLowerCase())
+      const m = target?.mergeAt({ row: n.row, col: n.col })
+      if (m && (m.r1 !== n.row || m.c1 !== n.col)) {
+        found.push(this.labels.mergedReference(colName(n.col) + (n.row + 1), rangeName(m), colName(m.c1) + (m.r1 + 1)))
+      }
+    })
+    if (found[0]) this.notify(found[0])
   }
 
   /** The items of a list validation on the active cell, when there is one with a drop-down. */
