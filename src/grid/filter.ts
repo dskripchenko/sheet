@@ -39,6 +39,31 @@ export function columnValues(session: Session, sheet: Sheet, range: Range, col: 
   return list.sort((a, b) => (a.text === '' ? 1 : b.text === '' ? -1 : collator.compare(a.text, b.text)))
 }
 
+/**
+ * What a filter that was applied earlier must have excluded, worked out from
+ * the rows it left hidden: a value is excluded in a column when it shows up
+ * only in hidden rows. A file does not say which values were unticked, so this
+ * is how the menu knows after a file is opened, or after undo.
+ */
+export function criteriaFromHidden(session: Session, sheet: Sheet, range: Range, locale?: FormatLocale): FilterCriteria {
+  const out: FilterCriteria = new Map()
+  const hidden: number[] = []
+  const visible: number[] = []
+  for (let r = range.r1 + 1; r <= range.r2; r++) (sheet.isRowHidden(r) ? hidden : visible).push(r)
+  if (!hidden.length) return out
+  for (let c = range.c1; c <= range.c2; c++) {
+    const seen = new Set<string>()
+    for (const r of visible) seen.add(shown(session, sheet, r, c, locale))
+    const gone = new Set<string>()
+    for (const r of hidden) {
+      const t = shown(session, sheet, r, c, locale)
+      if (!seen.has(t)) gone.add(t)
+    }
+    if (gone.size) out.set(c, gone)
+  }
+  return out
+}
+
 /** Hides the rows below the header that a criterion rules out, and shows the rest. */
 export function applyCriteria(session: Session, sheet: Sheet, range: Range, criteria: FilterCriteria, locale?: FormatLocale): void {
   const hide: number[] = []

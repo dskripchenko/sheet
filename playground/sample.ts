@@ -48,5 +48,26 @@ export function sampleWorkbook(): WorkbookJSON {
   s.styleRange(summary, { r1: 1, c1: 1, r2: 5, c2: 1 }, { format: '#,##0' })
   s.setLink(summary, 6, 0, { url: 'https://github.com/dskripchenko/sheet' })
   s.setInput(summary, 6, 0, 'Project page')
+  s.addChart(summary, {
+    id: 'by-region',
+    type: 'column',
+    title: 'Total by region',
+    series: [{ nameRef: 'Summary!$B$1', values: 'Summary!$B$2:$B$5', categories: 'Summary!$A$2:$A$5' }],
+    at: { row: 8, col: 0 },
+    w: 420,
+    h: 240,
+  })
+  return s.toJSON()
+}
+
+/** A tall sheet, to try scrolling and virtualization. */
+export function bigWorkbook(rows: number): WorkbookJSON {
+  const s = Session.empty()
+  const sheet = s.workbook.sheets[0]!
+  const data: string[][] = [['Id', 'Name', 'Qty', 'Price', 'Total']]
+  for (let i = 1; i <= rows; i++) data.push([String(i), 'Item ' + i, String((i * 7) % 100), String(((i * 13) % 500) / 10), `=C${i + 1}*D${i + 1}`])
+  s.setValues(sheet, 0, 0, data)
+  s.styleRange(sheet, { r1: 0, c1: 0, r2: 0, c2: 4 }, { bold: true, background: 'DDEBF7' })
+  s.setFreeze(sheet, 1, 0)
   return s.toJSON()
 }

@@ -27,7 +27,7 @@ const bytes = await writeXlsx(workbook, { timestamp: Date.now() })   // a Uint8A
 
 ### What is left out
 
-Reading skips, with a warning: images, comments and threaded comments, pivot tables, macros, charts of other types (radar, bubble, stock, 3-D, combinations keep only their first type), charts whose data is not a range of the workbook, and filter criteria (the rows a filter hid stay hidden). Writing does not produce these either. A cell's rotation is stored but not drawn in the editor.
+Reading skips, with a warning: images, comments and threaded comments, pivot tables, macros, charts of other types (radar, bubble, stock, 3-D, combinations keep only their first type), charts whose data is not a range of the workbook, and filter criteria (the rows a filter hid stay hidden, and the filter menu works out what was unticked from those rows). Writing does not produce these either. A cell's rotation is stored but not drawn in the editor.
 
 Functions Excel stores with the `_xlfn.` prefix (`XLOOKUP`, `TEXTJOIN`, `IFS` and others) are written and read with it.
 

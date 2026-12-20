@@ -13,6 +13,8 @@ export interface LayoutOptions {
   /** At least this many rows and columns exist on screen. */
   minRows?: number
   minCols?: number
+  /** Heights in pixels that rows without a set height need for their content. */
+  fit?: (sheet: Sheet) => ReadonlyMap<number, number>
 }
 
 export interface Span {
@@ -27,10 +29,11 @@ function widthPx(sheet: Sheet, col: number): number {
   return Math.max(0, Math.round((info?.w ?? DEFAULT_COLUMN_WIDTH) * PX_PER_CHAR))
 }
 
-function heightPx(sheet: Sheet, row: number): number {
+function heightPx(sheet: Sheet, row: number, fit: ReadonlyMap<number, number> | undefined): number {
   const info = sheet.rows.get(row)
   if (info?.hidden) return 0
-  return Math.max(0, Math.round((info?.h ?? DEFAULT_ROW_HEIGHT) * PX_PER_POINT))
+  if (info?.h !== undefined) return Math.max(0, Math.round(info.h * PX_PER_POINT))
+  return Math.max(Math.round(DEFAULT_ROW_HEIGHT * PX_PER_POINT), fit?.get(row) ?? 0)
 }
 
 /**
@@ -46,6 +49,8 @@ export class GridLayout {
   /** Extra rows and columns the person scrolled into beyond the content. */
   growRows = 0
   growCols = 0
+  /** Rows whose height follows their content, and how tall that is. */
+  fitted: ReadonlyMap<number, number> | undefined
 
   constructor(
     readonly sheet: Sheet,
@@ -70,7 +75,8 @@ export class GridLayout {
     this.colStart = new Float64Array(this.cols + 1)
     this.rowStart = new Float64Array(this.rows + 1)
     for (let c = 0; c < this.cols; c++) this.colStart[c + 1] = this.colStart[c]! + widthPx(this.sheet, c)
-    for (let r = 0; r < this.rows; r++) this.rowStart[r + 1] = this.rowStart[r]! + heightPx(this.sheet, r)
+    this.fitted = this.options.fit?.(this.sheet)
+    for (let r = 0; r < this.rows; r++) this.rowStart[r + 1] = this.rowStart[r]! + heightPx(this.sheet, r, this.fitted)
   }
 
   /** Adds room past the end after the person scrolled there. Returns whether anything was added. */

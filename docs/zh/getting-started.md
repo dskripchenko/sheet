@@ -84,15 +84,15 @@ API 中的行和列一律从零开始；`B7`、`A1:C3` 这样的名称用于 JSO
 
 ## 语言
 
-软件包自带英文和俄文（`locale="en"` / `"ru"`）。用 `labels` 修改个别字符串，或为其他语言传入整套字典：
+软件包自带英文、俄文、德文和中文（`locale="en"`、`"ru"`、`"de"`、`"zh"`）。用 `labels` 修改个别字符串，或为其他语言传入整套字典：
 
 ```vue
-<SheetEditor v-model="book" locale="de" :labels="de" />
+<SheetEditor v-model="book" locale="fr" :labels="fr" />
 ```
 
 ```ts
 import { en, type SheetLabels } from '@dskripchenko/sheet/vue'
-const de: SheetLabels = { ...en, undo: 'Rückgängig', redo: 'Wiederholen' /* … */ }
+const fr: SheetLabels = { ...en, undo: 'Annuler', redo: 'Rétablir' /* … */ }
 ```
 
 数字、日期和货币的显示遵循 `formatLocale`（小数点和千位分隔符、月份和星期名称）；默认为英文。

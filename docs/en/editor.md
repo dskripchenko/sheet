@@ -43,7 +43,7 @@
 - **Edit.** Type in a cell or the formula bar, `F2` to edit, `Alt+Enter` for a line break. Clicking a cell while typing a formula inserts its reference. A drop-down list appears in cells with a list validation.
 - **Select.** Click, drag, `Shift`-click, `Ctrl`-click for several ranges; click a header for a column or row; the corner selects all.
 - **Move around.** Arrows, `Tab`, `Enter`, `PageUp`/`PageDown`, `Home`, `Ctrl+Home`, `Ctrl+End`, `Ctrl`+arrows jump to the edge of data.
-- **Format.** `Ctrl+B`, `Ctrl+I`, `Ctrl+U`, `Ctrl+5` (strike), number formats, colours, borders, alignment, wrap, merge.
+- **Format.** `Ctrl+B`, `Ctrl+I`, `Ctrl+U`, `Ctrl+5` (strike), number formats, colours, borders, alignment, wrap, merge. A row whose height was not set by hand grows to fit wrapped text and large fonts.
 - **Data.** Fill handle and `Ctrl+D` / `Ctrl+R`, sort, filter, find and replace (`Ctrl+F`, `Ctrl+H`), links (`Ctrl+K`), conditional formats, validation.
 - **Charts.** The chart button opens a dialog; with a block of cells selected it proposes the series. Click a chart to select it, drag to move, use the handles to resize, double-click to edit, `Delete` to remove.
 - **Files.** Open `.xlsx` and `.csv`; save as `.xlsx` or CSV. Warnings about what a file had that the editor cannot hold are shown after opening.

@@ -27,7 +27,7 @@ const bytes = await writeXlsx(workbook, { timestamp: Date.now() })   // ein Uint
 
 ### Was ausgelassen wird
 
-Beim Lesen werden mit Warnung übersprungen: Bilder, Kommentare und Kommentarthreads, Pivot-Tabellen, Makros, Diagramme anderer Typen (Netz, Blase, Kurs, 3D; Kombinationen behalten nur ihren ersten Typ), Diagramme, deren Daten kein Bereich der Arbeitsmappe sind, und Filterkriterien (die vom Filter ausgeblendeten Zeilen bleiben ausgeblendet). Beim Schreiben entsteht das ebenfalls nicht. Die Drehung einer Zelle wird gespeichert, im Editor aber nicht gezeichnet.
+Beim Lesen werden mit Warnung übersprungen: Bilder, Kommentare und Kommentarthreads, Pivot-Tabellen, Makros, Diagramme anderer Typen (Netz, Blase, Kurs, 3D; Kombinationen behalten nur ihren ersten Typ), Diagramme, deren Daten kein Bereich der Arbeitsmappe sind, und Filterkriterien (die vom Filter ausgeblendeten Zeilen bleiben ausgeblendet, und das Filtermenü ermittelt aus diesen Zeilen, was abgewählt war). Beim Schreiben entsteht das ebenfalls nicht. Die Drehung einer Zelle wird gespeichert, im Editor aber nicht gezeichnet.
 
 Funktionen, die Excel mit dem Präfix `_xlfn.` speichert (`XLOOKUP`, `TEXTJOIN`, `IFS` und andere), werden mit ihm geschrieben und gelesen.
 

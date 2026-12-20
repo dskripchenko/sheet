@@ -43,7 +43,7 @@
 - **Bearbeiten.** In eine Zelle oder die Formelleiste tippen, `F2` zum Bearbeiten, `Alt+Enter` für einen Zeilenumbruch. Ein Klick auf eine Zelle während der Formeleingabe fügt ihren Bezug ein. In Zellen mit Listenüberprüfung erscheint eine Dropdown-Liste.
 - **Auswählen.** Klicken, Ziehen, `Shift`-Klick, `Ctrl`-Klick für mehrere Bereiche; ein Klick auf eine Kopfzelle wählt Spalte oder Zeile; die Ecke wählt alles.
 - **Navigieren.** Pfeile, `Tab`, `Enter`, `PageUp`/`PageDown`, `Home`, `Ctrl+Home`, `Ctrl+End`, `Ctrl`+Pfeil springt zum Rand der Daten.
-- **Formatieren.** `Ctrl+B`, `Ctrl+I`, `Ctrl+U`, `Ctrl+5` (durchgestrichen), Zahlenformate, Farben, Rahmen, Ausrichtung, Umbruch, Verbinden.
+- **Formatieren.** `Ctrl+B`, `Ctrl+I`, `Ctrl+U`, `Ctrl+5` (durchgestrichen), Zahlenformate, Farben, Rahmen, Ausrichtung, Umbruch, Verbinden. Eine Zeile, deren Höhe nicht von Hand gesetzt wurde, wächst mit umbrochenem Text und großen Schriften.
 - **Daten.** Ausfüllkästchen und `Ctrl+D` / `Ctrl+R`, Sortieren, Filtern, Suchen und Ersetzen (`Ctrl+F`, `Ctrl+H`), Links (`Ctrl+K`), bedingte Formate, Datenüberprüfung.
 - **Diagramme.** Die Diagrammschaltfläche öffnet einen Dialog; bei markiertem Zellblock schlägt er die Datenreihen vor. Ein Klick wählt ein Diagramm, Ziehen verschiebt es, die Griffe ändern die Größe, Doppelklick öffnet die Bearbeitung, `Delete` entfernt es.
 - **Dateien.** `.xlsx` und `.csv` öffnen; als `.xlsx` oder CSV speichern. Nach dem Öffnen werden Warnungen angezeigt, was die Datei hatte und der Editor nicht aufnehmen kann.

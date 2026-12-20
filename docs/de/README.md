@@ -18,7 +18,7 @@ Das Paket ist zum Einbetten in andere Produkte gedacht: als Steuerelement für D
 - **Diagramme.** Säulen-, Balken-, Linien-, Flächen-, Kreis-, Ring- und Punktdiagramme folgen den Zellen und werden als SVG gezeichnet; im Editor lassen sie sich verschieben, skalieren und bearbeiten.
 - **Dateien.** `.xlsx` lesen und schreiben direkt im Browser (kein Server nötig), samt Stilen, Formeln, Diagrammen, Datenüberprüfung und bedingter Formatierung; CSV- und TSV-Import und -Export. Die Ausgabe wird in CI gegen das ECMA-376-Schema geprüft und von LibreOffice geöffnet.
 - **Zusammenarbeit.** Mehrere Personen bearbeiten eine Arbeitsmappe; ein Server ordnet die Änderungen, alle Kopien konvergieren, Cursor und Auswahlen sind sichtbar. HTTP-Long-Polling ist eingebaut; die Serverlogik ist eine kleine, frameworkunabhängige Klasse.
-- **Einbettbar.** Helles und dunkles Thema über CSS-Variablen, englische und russische Oberfläche (jede Zeichenkette überschreibbar, Sprachen ergänzbar), Lesemodus, Tastatur- und Screenreader-Unterstützung.
+- **Einbettbar.** Helles und dunkles Thema über CSS-Variablen, englische, russische, deutsche und chinesische Oberfläche (jede Zeichenkette überschreibbar, Sprachen ergänzbar), Lesemodus, Tastatur- und Screenreader-Unterstützung.
 - **Keine Abhängigkeiten.** Der Kern importiert nichts; der Vue-Teil braucht nur `vue`. Fremde Arbeitsmappen werden mit Grenzen eingelesen (Zip-Bomben, XML-Verschachtelung, Zellenzahl).
 
 ## Installation

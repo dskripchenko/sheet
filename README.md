@@ -18,7 +18,7 @@ It is built to sit inside other products: a data-management control in an admin 
 - **Charts.** Column, bar, line, area, pie, doughnut and scatter charts that follow the cells, drawn as SVG; move, resize and edit them in the editor.
 - **Files.** Read and write `.xlsx` in the browser (no server needed), including styles, formulas, charts, validation and conditional formats; CSV and TSV import and export. Output is checked against the ECMA-376 schema and opened by LibreOffice in CI.
 - **Collaboration.** Several people edit one workbook; a server orders the changes, every copy converges, cursors and selections are shown. HTTP long polling out of the box; the server logic is a small framework-independent class.
-- **Embeddable.** Light and dark themes through CSS variables, English and Russian interface (override any string or add a language), read-only view, keyboard and screen-reader support.
+- **Embeddable.** Light and dark themes through CSS variables, English, Russian, German and Chinese interface (override any string or add a language), read-only view, keyboard and screen-reader support.
 - **No dependencies.** The core imports nothing; the Vue entry needs only `vue`. Untrusted workbooks are parsed with limits (zip bombs, XML nesting, cell counts).
 
 ## Install

@@ -2,12 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { SheetEditor } from '../src/vue'
 import { MemoryHub, type WorkbookJSON } from '../src'
-import { sampleWorkbook } from './sample'
+import { bigWorkbook, sampleWorkbook } from './sample'
 
 const params = new URLSearchParams(location.search)
-const doc = ref<WorkbookJSON>(sampleWorkbook())
+const bigRows = Number(params.get('big')) || 0
+const initial = (): WorkbookJSON => (bigRows ? bigWorkbook(bigRows) : sampleWorkbook())
+const doc = ref<WorkbookJSON>(initial())
 const readOnly = ref(params.get('readonly') === '1')
-const locale = ref(params.get('locale') === 'ru' ? 'ru' : 'en')
+const locale = ref(['ru', 'de', 'zh'].includes(params.get('locale') ?? '') ? params.get('locale')! : 'en')
 const dark = ref(params.get('theme') === 'dark')
 const collab = params.get('collab') === '1'
 // Two editors on one in-memory server, with a delay, to see edits meet.
@@ -28,8 +30,10 @@ watch(locale, (v) => (document.documentElement.lang = v))
       <select v-model="locale" aria-label="locale">
         <option value="en">en</option>
         <option value="ru">ru</option>
+        <option value="de">de</option>
+        <option value="zh">zh</option>
       </select>
-      <button type="button" @click="doc = sampleWorkbook()">reset</button>
+      <button type="button" @click="doc = initial()">reset</button>
       <span class="size">{{ size }} bytes of JSON</span>
     </header>
     <div v-if="collab" class="pair">

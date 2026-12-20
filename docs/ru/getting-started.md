@@ -84,15 +84,15 @@ const file = await writeXlsx(session.workbook)
 
 ## Языки
 
-С пакетом поставляются английский и русский (`locale="en"` / `"ru"`). Отдельные строки меняются через `labels`, а для другого языка можно передать словарь целиком:
+С пакетом поставляются английский, русский, немецкий и китайский (`locale="en"`, `"ru"`, `"de"`, `"zh"`). Отдельные строки меняются через `labels`, а для другого языка можно передать словарь целиком:
 
 ```vue
-<SheetEditor v-model="book" locale="de" :labels="de" />
+<SheetEditor v-model="book" locale="fr" :labels="fr" />
 ```
 
 ```ts
 import { en, type SheetLabels } from '@dskripchenko/sheet/vue'
-const de: SheetLabels = { ...en, undo: 'Rückgängig', redo: 'Wiederholen' /* … */ }
+const fr: SheetLabels = { ...en, undo: 'Annuler', redo: 'Rétablir' /* … */ }
 ```
 
 Вид чисел, дат и валют задаёт `formatLocale` (разделители десятичных и разрядов, названия месяцев и дней); по умолчанию английский.

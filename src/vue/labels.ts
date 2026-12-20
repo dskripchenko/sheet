@@ -1,5 +1,8 @@
+import { de } from './labels-de'
+import { zh } from './labels-zh'
+
 /**
- * Interface strings. English and Russian ship with the package; a host passes
+ * Interface strings. English, Russian, German and Chinese ship with the package; a host passes
  * `labels` to override any of them, or a whole dictionary for another
  * language.
  */
@@ -690,7 +693,7 @@ export const ru: SheetLabels = {
   inputPrompt: 'Подсказка при выборе ячейки',
 }
 
-export const LOCALES: Record<string, SheetLabels> = { en, ru }
+export const LOCALES: Record<string, SheetLabels> = { en, ru, de, zh }
 
 /** The strings for a language code such as "ru" or "ru-RU", with `overrides` on top. */
 export function resolveLabels(locale: string | undefined, overrides?: Partial<SheetLabels>): SheetLabels {

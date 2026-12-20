@@ -84,15 +84,15 @@ Other variables: `--dsk-sheet-panel`, `--dsk-sheet-muted`, `--dsk-sheet-solid`, 
 
 ## Languages
 
-English and Russian ship with the package (`locale="en"` / `"ru"`). Change single strings with `labels`, or pass a whole dictionary for another language:
+English, Russian, German and Chinese ship with the package (`locale="en"`, `"ru"`, `"de"`, `"zh"`). Change single strings with `labels`, or pass a whole dictionary for another language:
 
 ```vue
-<SheetEditor v-model="book" locale="de" :labels="de" />
+<SheetEditor v-model="book" locale="fr" :labels="fr" />
 ```
 
 ```ts
 import { en, type SheetLabels } from '@dskripchenko/sheet/vue'
-const de: SheetLabels = { ...en, undo: 'Rückgängig', redo: 'Wiederholen' /* … */ }
+const fr: SheetLabels = { ...en, undo: 'Annuler', redo: 'Rétablir' /* … */ }
 ```
 
 Number, date and currency display follows `formatLocale` (decimal and group separators, month and day names); it defaults to English.

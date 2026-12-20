@@ -4,7 +4,7 @@ import { parseDelimited } from '../codec/csv'
 import type { FormatLocale } from '../format/numfmt'
 import { rangeToHtml } from '../grid/clipboard'
 import { findCells, replaceIn, type FindOptions } from '../grid/find'
-import { applyCriteria, type FilterCriteria } from '../grid/filter'
+import { applyCriteria, criteriaFromHidden, type FilterCriteria } from '../grid/filter'
 import { changeDecimals, presets, type FormatPresets } from '../grid/formats'
 import { GridLayout } from '../grid/layout'
 import { currentRegion } from '../grid/region'
@@ -23,7 +23,8 @@ import { checkInput, listItems, validationAt } from '../model/validation'
 import { inputText, viewCell, type CellView } from '../model/view'
 import { Workbook, type Sheet } from '../model/workbook'
 import { rangeToTSV } from '../codec/csv'
-import { textWidth } from './measure'
+import { fitRows } from './fit'
+import { DEFAULT_SIZE, textWidth } from './measure'
 import { isErrorValue } from './values'
 import type { SheetLabels } from './labels'
 
@@ -146,7 +147,7 @@ export class SheetController {
     this.cf = new CfEvaluator(session.engine)
     const first = session.workbook.sheets.find((s) => !s.hidden) ?? session.workbook.sheets[0]!
     this.sheet = shallowRef(first)
-    this.layout = shallowRef(new GridLayout(first))
+    this.layout = shallowRef(this.newLayout(first))
     this.selection = shallowRef(selectCell(first, { row: 0, col: 0 }))
     this.stop = session.subscribe((e) => this.onChange(e))
   }
@@ -168,9 +169,14 @@ export class SheetController {
     return this.session.workbook
   }
 
+  private newLayout(sheet: Sheet): GridLayout {
+    return new GridLayout(sheet, { fit: (s) => fitRows(this.wb, s, this.formatLocale) })
+  }
+
   // Reacting to changes
 
   private onChange(e: ChangeEvent): void {
+    if (e.source !== 'local') this.filters.clear()
     this.cf.invalidate()
     this.views.clear()
     const wb = this.wb
@@ -185,7 +191,8 @@ export class SheetController {
     let relayout = e.structural
     if (!relayout) {
       for (const c of e.cells) {
-        if (c.sheet === this.sheet.value && (c.row >= layout.rows - 10 || c.col >= layout.cols - 3)) {
+        if (c.sheet !== this.sheet.value) continue
+        if (c.row >= layout.rows - 10 || c.col >= layout.cols - 3 || layout.fitted?.has(c.row) || this.growsRow(c.row, c.col)) {
           relayout = true
           break
         }
@@ -194,6 +201,12 @@ export class SheetController {
     if (relayout) this.relayout()
     if (this.find.value.open) this.refind(false)
     this.version.value++
+  }
+
+  /** Whether the cell is styled so that the height of its row follows it. */
+  private growsRow(row: number, col: number): boolean {
+    const st = this.styleAt(row, col)
+    return st.wrap === true || (st.size ?? DEFAULT_SIZE) > DEFAULT_SIZE
   }
 
   // Charts
@@ -446,7 +459,7 @@ export class SheetController {
     if (this.edit.value) this.commitEdit(null)
     this.selections.set(this.sheet.value.id, this.selection.value)
     this.sheet.value = sheet
-    this.layout.value = new GridLayout(sheet)
+    this.layout.value = this.newLayout(sheet)
     this.selection.value = this.selections.get(sheet.id) ?? selectCell(sheet, { row: 0, col: 0 })
     this.clipMark.value = null
     this.menu.value = null
@@ -467,7 +480,7 @@ export class SheetController {
     const mark = this.clipMark.value
     if (mark && mark.sheet === old) this.clipMark.value = { ...mark, sheet }
     this.sheet.value = sheet
-    this.layout.value = new GridLayout(sheet)
+    this.layout.value = this.newLayout(sheet)
     this.cf.invalidate()
     this.views.clear()
     this.layoutStamp.value++
@@ -895,7 +908,11 @@ export class SheetController {
   get filterCriteria(): FilterCriteria {
     const id = this.sheet.value.id
     let c = this.filters.get(id)
-    if (!c) this.filters.set(id, (c = new Map()))
+    if (!c) {
+      const range = this.sheet.value.filter
+      c = range ? criteriaFromHidden(this.session, this.sheet.value, range, this.formatLocale) : new Map()
+      this.filters.set(id, c)
+    }
     return c
   }
 
