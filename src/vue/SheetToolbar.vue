@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { BorderMode } from '../model/session'
 import type { SheetController } from './controller'
+import { formatKind } from '../grid/formats'
 import { ICONS } from './icons'
 import Popover from './Popover.vue'
 
@@ -20,12 +21,7 @@ const style = computed(() => {
   return ctl.styleAt(ctl.active.row, ctl.active.col)
 })
 
-const formatKey = computed(() => {
-  const code = style.value.format ?? 'General'
-  if (code === 'General') return 'General'
-  const found = Object.entries(ctl.presets).find(([, c]) => c === code)
-  return found ? found[0] : 'custom'
-})
+const formatKey = computed(() => formatKind(style.value.format, ctl.presets))
 
 function setFormat(ev: Event): void {
   const key = (ev.target as HTMLSelectElement).value
@@ -115,7 +111,7 @@ const frozenOn = computed(() => (ctl.version.value, ctl.sheet.value.freeze.rows 
       <span class="dsk-sheet__vsep" />
     </template>
     <template v-if="has('number')">
-      <select class="dsk-sheet__select" :value="formatKey" :disabled="ro" :title="t.numberFormat" :aria-label="t.numberFormat" @change="setFormat">
+      <select class="dsk-sheet__select" :value="formatKey" :disabled="ro" :title="style.format && style.format !== 'General' ? t.numberFormat + ': ' + style.format : t.numberFormat" :aria-label="t.numberFormat" @change="setFormat">
         <option value="General">{{ t.formatGeneral }}</option>
         <option value="number">{{ t.formatNumber }}</option>
         <option value="currency">{{ t.formatCurrency }}</option>
